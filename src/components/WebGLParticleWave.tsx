@@ -1,11 +1,21 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const _dummy = new THREE.Object3D();
+const _color = new THREE.Color();
+const _colDeep = new THREE.Color(0x162038);
+const _colSteel = new THREE.Color(0x9db4d0);
+const _colVermilion = new THREE.Color(0xff4d2e);
+const _colAlabaster = new THREE.Color(0xf5f2eb);
 
 /**
- * Brand-new 3D WebGL Landscape Hero:
- * An expansive, bilaterally symmetrical 3D kinetic particle wave canyon
- * flanked by twin receding rows of slender illuminated architectural monolith beams
- * over deep midnight obsidian (#06070B) with vermilion (#FF4D2E) & silver-blue crests.
+ * Symmetrical 3D Kinetic Crystalline Sanctuary & Volumetric Wave Canvas
+ * - 220 beveled PBR metallic diamond prisms arranged in mirrored cathedral wings
+ * - Studio RoomEnvironment reflections + warm vermilion key & cool steel rim lighting
+ * - Custom GLSL upper & lower symmetrical wireframe canopies
+ * - 6 composite multi-part architectural pylons receding along depth
+ * - Interactive pointer banking & click-triggered radial shockwave
  */
 export function WebGLParticleWave() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -34,11 +44,11 @@ export function WebGLParticleWave() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x06070b);
-    scene.fog = new THREE.FogExp2(0x06070b, 0.062);
+    scene.fog = new THREE.FogExp2(0x06070b, 0.056);
 
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 80);
-    camera.position.set(0, 2.35, 8.2);
-    camera.lookAt(0, 0.25, -6);
+    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 90);
+    camera.position.set(0, 1.4, 9.2);
+    camera.lookAt(0, 0.1, -6.0);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -47,157 +57,381 @@ export function WebGLParticleWave() {
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.28;
     const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);
 
-    // 1. Symmetrical 3D Kinetic Wave Terrain Particle Matrix (9,216 particles on hardware GPU)
-    const cols = isSoftwareGl ? 60 : 128;
-    const rows = isSoftwareGl ? 36 : 72;
-    const totalPts = cols * rows;
-    const positions = new Float32Array(totalPts * 3);
+    // Mandatory Studio Reflection Environment for crisp metallic highlights
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    pmremGenerator.dispose();
 
-    const spanX = 22.0;
-    const spanZ = 22.0;
-    let ptr = 0;
-    for (let iz = 0; iz < rows; iz++) {
-      const z = 4.5 - (iz / (rows - 1)) * spanZ;
-      for (let ix = 0; ix < cols; ix++) {
-        // Strictly symmetric grid centered on X = 0
-        const x = ((ix / (cols - 1)) - 0.5) * spanX;
-        positions[ptr * 3 + 0] = x;
-        positions[ptr * 3 + 1] = 0;
-        positions[ptr * 3 + 2] = z;
-        ptr++;
-      }
+    // Warm/Cool 3-Point + Horizon Core Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(0x9db4d0, 0x0b0e18, 0.9);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xff6b4a, 3.0);
+    keyLight.position.set(0, 7.5, 4.5);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xb8d0ee, 2.4);
+    rimLight.position.set(0, 3.8, -14);
+    scene.add(rimLight);
+
+    const coreLight = new THREE.PointLight(0xff4d2e, 7.5, 22, 1.35);
+    coreLight.position.set(0, 0.2, -3.2);
+    scene.add(coreLight);
+
+    // -------------------------------------------------------------------------
+    // 1. MIRRORED KINETIC PRISM WINGS (220 Beveled PBR Extruded Diamond Blades)
+    // -------------------------------------------------------------------------
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(0, 0.56);
+    bladeShape.lineTo(0.24, 0);
+    bladeShape.lineTo(0, -0.56);
+    bladeShape.lineTo(-0.24, 0);
+    bladeShape.closePath();
+
+    const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+      depth: 0.075,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+    });
+    bladeGeo.center();
+
+    const bladeMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      metalness: 0.92,
+      roughness: 0.16,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.1,
+      reflectivity: 1.0,
+    });
+
+    const colsPerSide = 10;
+    const rowsZ = 11;
+    const totalBlades = colsPerSide * rowsZ * 2;
+    const bladeMesh = new THREE.InstancedMesh(bladeGeo, bladeMat, totalBlades);
+    bladeMesh.frustumCulled = false;
+
+    interface BladeMeta {
+      side: -1 | 1;
+      col: number;
+      row: number;
+      baseX: number;
+      baseY: number;
+      baseZ: number;
+      scale: number;
+      distCenter: number;
     }
 
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const bladesMeta: BladeMeta[] = [];
+    let bIdx = 0;
+    for (let r = 0; r < rowsZ; r++) {
+      const z = 2.6 - r * 1.48;
+      for (let c = 0; c < colsPerSide; c++) {
+        // Leave central cathedral aisle clear right behind the center wordmark while curving up cleanly
+        const colNorm = c / (colsPerSide - 1);
+        const absX = 1.45 + c * 0.72 + r * 0.16;
+        const archY = -1.25 + Math.pow(colNorm, 1.45) * 3.15 - r * 0.04;
+        const scale = 0.65 + colNorm * 0.62;
 
-    const particleUniforms = {
+        for (const side of [-1, 1] as const) {
+          const x = side * absX;
+          const distCenter = Math.hypot(absX, z + 3.0);
+          bladesMeta.push({
+            side,
+            col: c,
+            row: r,
+            baseX: x,
+            baseY: archY,
+            baseZ: z,
+            scale,
+            distCenter,
+          });
+
+          // Color progression: deep cobalt inner ribs -> steel silver mid -> vermilion tipped wings
+          if (colNorm < 0.45) {
+            _color.copy(_colDeep).lerp(_colSteel, colNorm / 0.45);
+          } else {
+            _color.copy(_colSteel).lerp(_colVermilion, Math.pow((colNorm - 0.45) / 0.55, 1.3));
+          }
+          bladeMesh.setColorAt(bIdx, _color);
+          bIdx++;
+        }
+      }
+    }
+    if (bladeMesh.instanceColor) bladeMesh.instanceColor.needsUpdate = true;
+    scene.add(bladeMesh);
+
+    // -------------------------------------------------------------------------
+    // 2. UPPER & LOWER SYMMETRICAL PARAMETRIC WAVE LATTICE CANOPIES
+    // -------------------------------------------------------------------------
+    const canopyUniforms = {
       uTime: { value: 0 },
       uMouseSym: { value: new THREE.Vector2(0.25, 0.5) },
       uPulse: { value: 0 },
-      uPixelRatio: { value: dpr },
+      uPulseAge: { value: 9.0 },
     };
 
-    const particleMat = new THREE.ShaderMaterial({
-      uniforms: particleUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        uniform float uTime;
-        uniform vec2 uMouseSym;
-        uniform float uPulse;
-        uniform float uPixelRatio;
+    const makeCanopy = (isUpper: boolean) => {
+      const geo = new THREE.PlaneGeometry(24, 20, 88, 60);
+      geo.rotateX(-Math.PI / 2);
 
-        varying float vCrest;
-        varying float vDepthAlpha;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          ...canopyUniforms,
+          uDir: { value: isUpper ? -1.0 : 1.0 },
+          uBaseY: { value: isUpper ? 3.85 : -2.15 },
+        },
+        transparent: true,
+        depthWrite: false,
+        wireframe: true,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          uniform float uTime;
+          uniform vec2 uMouseSym;
+          uniform float uPulse;
+          uniform float uPulseAge;
+          uniform float uDir;
+          uniform float uBaseY;
 
-        void main() {
-          vec3 pos = position;
-          float ax = abs(pos.x);
+          varying float vEnergy;
+          varying float vFade;
 
-          // Central calm corridor opens cleanly around x=0 so hero typography reads with maximum contrast
-          float valley = smoothstep(0.8, 5.2, ax);
+          void main() {
+            vec3 pos = position;
+            float ax = abs(pos.x);
+            float zOff = pos.z - 4.0;
 
-          // Symmetrical dual-harmonic ocean swells moving smoothly away along Z
-          float waveA = sin(ax * 0.85 - uTime * 1.15) * cos(pos.z * 0.55 + uTime * 0.75);
-          float waveB = cos((ax * 0.55 - pos.z * 0.48) - uTime * 0.9) * 0.65;
-          float ripple = sin(length(vec2(ax, pos.z + 2.0)) * 1.2 - uTime * 2.4) * (0.35 + uPulse * 0.85);
+            float swell = sin(ax * 0.85 - uTime * 1.15) * cos(zOff * 0.55 + uTime * 0.8);
+            float crossFold = cos(ax * 0.48 + zOff * 0.42 - uTime * 0.7) * 0.42;
 
-          float heightVal = (waveA + waveB + ripple * 0.4) * (0.45 + valley * 1.35);
-          pos.y = heightVal - 0.8 + valley * 0.95;
+            float radial = length(vec2(ax * 0.7, zOff + 2.5));
+            float shock = exp(-pow(radial - uPulseAge * 9.5, 2.0) * 0.35) * uPulse * 1.1;
 
-          vCrest = clamp((heightVal + 0.6) / 2.2, 0.0, 1.0);
+            float archCurve = smoothstep(0.5, 9.5, ax) * 1.65 * uDir;
+            pos.y = uBaseY + archCurve + (swell * 0.42 + crossFold * 0.25 + shock) * (0.45 + uMouseSym.y * 0.45);
 
-          // Depth + outer X edge dissolve
-          float distFade = smoothstep(-17.5, -3.5, pos.z);
-          float nearFade = 1.0 - smoothstep(1.8, 4.6, pos.z);
-          float sideFade = 1.0 - smoothstep(7.2, 11.0, ax);
-          vDepthAlpha = distFade * nearFade * sideFade * (0.28 + valley * 0.68);
+            vEnergy = clamp(abs(swell) * 0.55 + shock * 0.9, 0.0, 1.0);
 
-          vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
-          gl_PointSize = (1.6 + vCrest * 2.6 + uMouseSym.y * 0.8) * uPixelRatio * (8.5 / max(-mvPos.z, 1.0));
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying float vCrest;
-        varying float vDepthAlpha;
+            float distFade = smoothstep(-14.0, -2.5, zOff) * (1.0 - smoothstep(2.5, 5.5, zOff));
+            float edgeFade = 1.0 - smoothstep(6.5, 11.8, ax);
+            float centerOpen = smoothstep(0.3, 2.8, ax);
+            vFade = distFade * edgeFade * (0.2 + centerOpen * 0.8);
 
-        void main() {
-          float d = length(gl_PointCoord - 0.5);
-          if (d > 0.5) discard;
-          float soft = smoothstep(0.5, 0.08, d);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying float vEnergy;
+          varying float vFade;
 
-          vec3 steelBlue = vec3(0.45, 0.56, 0.76);
-          vec3 alabaster = vec3(0.96, 0.95, 0.92);
-          vec3 vermilion = vec3(1.0, 0.30, 0.18);
+          void main() {
+            vec3 steel = vec3(0.55, 0.68, 0.86);
+            vec3 vermilion = vec3(1.0, 0.30, 0.18);
+            vec3 alabaster = vec3(0.96, 0.95, 0.92);
 
-          vec3 col = mix(steelBlue, alabaster, smoothstep(0.18, 0.72, vCrest));
-          col = mix(col, vermilion, smoothstep(0.68, 1.0, vCrest));
+            vec3 col = mix(steel, alabaster, smoothstep(0.3, 0.72, vEnergy));
+            col = mix(col, vermilion, smoothstep(0.62, 0.98, vEnergy));
 
-          gl_FragColor = vec4(col, soft * vDepthAlpha * 0.88);
-        }
-      `,
+            gl_FragColor = vec4(col, vFade * (0.16 + vEnergy * 0.34));
+          }
+        `,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0, 0, -4.0);
+      return { mesh, geo, mat };
+    };
+
+    const lowerCanopy = makeCanopy(false);
+    const upperCanopy = makeCanopy(true);
+    scene.add(lowerCanopy.mesh, upperCanopy.mesh);
+
+    // -------------------------------------------------------------------------
+    // 3. COMPOSITE 4-PART SYMMETRICAL ARCHITECTURAL MONOLITH PYLONS (6 Towers)
+    // -------------------------------------------------------------------------
+    const pylonGroup = new THREE.Group();
+    scene.add(pylonGroup);
+
+    const plinthGeo = new THREE.BoxGeometry(0.46, 0.42, 0.46);
+    const shaftGeo = new THREE.BoxGeometry(0.18, 5.4, 0.18);
+    const shaftEdges = new THREE.EdgesGeometry(shaftGeo);
+    const slitGeo = new THREE.BoxGeometry(0.032, 4.9, 0.2);
+    const crownGeo = new THREE.OctahedronGeometry(0.18, 0);
+
+    const pylonBodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0x101524,
+      metalness: 0.9,
+      roughness: 0.25,
+      clearcoat: 0.7,
     });
-    const particleTerrain = new THREE.Points(particleGeo, particleMat);
-    scene.add(particleTerrain);
-
-    // 2. Twin Receding Architectural Light Pillars (7 symmetrical left/right pairs = 14 pillars)
-    const pillarGroup = new THREE.Group();
-    scene.add(pillarGroup);
-
-    const pillarCountPairs = 7;
-    const pillarGeo = new THREE.BoxGeometry(0.055, 4.8, 0.055);
-    const pillarEdgeGeo = new THREE.EdgesGeometry(pillarGeo);
-
-    const pillarCoreMat = new THREE.MeshBasicMaterial({
+    const pylonEdgeMat = new THREE.LineBasicMaterial({
+      color: 0x9db4d0,
+      transparent: true,
+      opacity: 0.45,
+    });
+    const pylonSlitMat = new THREE.MeshBasicMaterial({
       color: 0xff4d2e,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.85,
     });
-    const pillarEdgeMat = new THREE.LineBasicMaterial({
+    const pylonCrownMat = new THREE.MeshPhysicalMaterial({
       color: 0xf5f2eb,
-      transparent: true,
-      opacity: 0.42,
+      metalness: 0.85,
+      roughness: 0.15,
     });
 
-    const pillarPairs: { left: THREE.Group; right: THREE.Group; baseX: number; baseZ: number; idx: number }[] = [];
-    for (let i = 0; i < pillarCountPairs; i++) {
-      const z = 0.8 - i * 2.35;
-      const x = 3.2 + i * 0.32;
-      const makePillar = (side: -1 | 1) => {
-        const g = new THREE.Group();
-        const box = new THREE.Mesh(pillarGeo, pillarCoreMat);
-        const edge = new THREE.LineSegments(pillarEdgeGeo, pillarEdgeMat);
-        g.add(box, edge);
-        g.position.set(side * x, 0.4, z);
-        pillarGroup.add(g);
-        return g;
-      };
-      pillarPairs.push({
-        left: makePillar(-1),
-        right: makePillar(1),
-        baseX: x,
-        baseZ: z,
+    interface PylonPair {
+      left: THREE.Group;
+      right: THREE.Group;
+      crownL: THREE.Mesh;
+      crownR: THREE.Mesh;
+      baseX: number;
+      baseZ: number;
+      idx: number;
+    }
+
+    const pylonPairs: PylonPair[] = [];
+    const buildPylon = (): { root: THREE.Group; crown: THREE.Mesh } => {
+      const root = new THREE.Group();
+      const plinth = new THREE.Mesh(plinthGeo, pylonBodyMat);
+      plinth.position.y = -2.4;
+
+      const shaft = new THREE.Mesh(shaftGeo, pylonBodyMat);
+      shaft.position.y = 0.2;
+
+      const cage = new THREE.LineSegments(shaftEdges, pylonEdgeMat);
+      cage.position.y = 0.2;
+
+      const slit = new THREE.Mesh(slitGeo, pylonSlitMat);
+      slit.position.y = 0.2;
+
+      const crown = new THREE.Mesh(crownGeo, pylonCrownMat);
+      crown.position.y = 3.25;
+
+      root.add(plinth, shaft, cage, slit, crown);
+      pylonGroup.add(root);
+      return { root, crown };
+    };
+
+    for (let i = 0; i < 3; i++) {
+      const baseX = 4.9 + i * 1.45;
+      const baseZ = -1.6 - i * 3.8;
+      const leftBuilt = buildPylon();
+      const rightBuilt = buildPylon();
+      leftBuilt.root.position.set(-baseX, 0, baseZ);
+      rightBuilt.root.position.set(baseX, 0, baseZ);
+      pylonPairs.push({
+        left: leftBuilt.root,
+        right: rightBuilt.root,
+        crownL: leftBuilt.crown,
+        crownR: rightBuilt.crown,
+        baseX,
+        baseZ,
         idx: i,
       });
     }
 
-    // Symmetrical Pointer Tracking
+    // -------------------------------------------------------------------------
+    // 4. MIRRORED HORIZON EMBER FIELD & CENTRAL LIGHT SEAM (2,400 Particles)
+    // -------------------------------------------------------------------------
+    const emberPairs = 1200;
+    const emberTotal = emberPairs * 2;
+    const emberPos = new Float32Array(emberTotal * 3);
+    const emberSeed = new Float32Array(emberTotal * 2);
+
+    for (let i = 0; i < emberPairs; i++) {
+      const xMag = 0.4 + Math.pow(Math.random(), 0.72) * 10.2;
+      const y = (Math.random() - 0.5) * 6.5;
+      const z = 2.0 - Math.random() * 17.5;
+      const speed = 0.35 + Math.random() * 0.9;
+      const phase = Math.random() * Math.PI * 2;
+
+      // Left particle & mirrored Right particle for crisp symmetry
+      for (let s = 0; s < 2; s++) {
+        const idx = i * 2 + s;
+        emberPos[idx * 3 + 0] = s === 0 ? -xMag : xMag;
+        emberPos[idx * 3 + 1] = y;
+        emberPos[idx * 3 + 2] = z;
+        emberSeed[idx * 2 + 0] = speed;
+        emberSeed[idx * 2 + 1] = phase;
+      }
+    }
+
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+    emberGeo.setAttribute('aSeed', new THREE.BufferAttribute(emberSeed, 2));
+
+    const emberMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: canopyUniforms.uTime,
+        uPulse: canopyUniforms.uPulse,
+        uPixelRatio: { value: dpr },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute vec2 aSeed;
+        uniform float uTime;
+        uniform float uPulse;
+        uniform float uPixelRatio;
+
+        varying float vHeat;
+        varying float vAlpha;
+
+        void main() {
+          vec3 pos = position;
+          float speed = aSeed.x;
+          float phase = aSeed.y;
+
+          pos.y = mod(pos.y + 3.2 + uTime * speed * 0.45, 6.8) - 3.4;
+          pos.x += sign(pos.x) * sin(uTime * 0.9 + phase) * 0.16;
+
+          vHeat = 0.5 + 0.5 * sin(phase + uTime * 1.4);
+          vAlpha = smoothstep(-15.5, -3.5, pos.z) * (0.35 + uPulse * 0.55);
+
+          vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+          gl_PointSize = (1.6 + vHeat * 2.1) * uPixelRatio * (8.5 / max(-mv.z, 1.0));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying float vHeat;
+        varying float vAlpha;
+
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float core = smoothstep(0.5, 0.06, d);
+
+          vec3 col = mix(vec3(0.62, 0.71, 0.82), vec3(1.0, 0.30, 0.18), smoothstep(0.55, 0.95, vHeat));
+          gl_FragColor = vec4(col, core * vAlpha);
+        }
+      `,
+    });
+
+    const emberField = new THREE.Points(emberGeo, emberMat);
+    scene.add(emberField);
+
+    // -------------------------------------------------------------------------
+    // 5. INTERACTION, CONTEXT SAFETY & RENDER LOOP
+    // -------------------------------------------------------------------------
     const ptrTarget = new THREE.Vector2(0.25, 0.5);
     const ptrSmooth = new THREE.Vector2(0.25, 0.5);
-    let pulse = 0;
+    let pulse = 0.25;
+    let pulseAge = 0.0;
 
     const onPointerMove = (e: PointerEvent) => {
       const bounds = container.getBoundingClientRect();
-      if (e.clientY > bounds.bottom + 80) return;
+      if (e.clientY > bounds.bottom + 90) return;
       const sx = Math.abs((e.clientX - bounds.left) / Math.max(bounds.width, 1) - 0.5) * 2.0;
       const ny = 1.0 - (e.clientY - bounds.top) / Math.max(bounds.height, 1);
       ptrTarget.set(Math.min(1, sx), Math.max(0, Math.min(1, ny)));
@@ -207,11 +441,17 @@ export function WebGLParticleWave() {
       const bounds = container.getBoundingClientRect();
       if (e.clientY <= bounds.bottom) {
         pulse = 1.0;
+        pulseAge = 0.0;
       }
+    };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
     const onResize = () => {
       const r = container.getBoundingClientRect();
@@ -222,8 +462,8 @@ export function WebGLParticleWave() {
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       renderer.setPixelRatio(nextDpr);
-      particleUniforms.uPixelRatio.value = nextDpr;
-      pillarGroup.visible = w >= 640;
+      emberMat.uniforms.uPixelRatio.value = nextDpr;
+      pylonGroup.visible = w >= 640;
     };
     onResize();
     window.addEventListener('resize', onResize);
@@ -258,26 +498,76 @@ export function WebGLParticleWave() {
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      ptrSmooth.x = THREE.MathUtils.damp(ptrSmooth.x, ptrTarget.x, 3.5, delta);
-      ptrSmooth.y = THREE.MathUtils.damp(ptrSmooth.y, ptrTarget.y, 3.5, delta);
-      pulse = THREE.MathUtils.damp(pulse, 0, 1.4, delta);
+      ptrSmooth.x = THREE.MathUtils.damp(ptrSmooth.x, ptrTarget.x, 3.6, delta);
+      ptrSmooth.y = THREE.MathUtils.damp(ptrSmooth.y, ptrTarget.y, 3.6, delta);
+      pulse = THREE.MathUtils.damp(pulse, 0, 0.95, delta);
+      pulseAge += delta;
 
-      particleUniforms.uTime.value = elapsed;
-      particleUniforms.uMouseSym.value.copy(ptrSmooth);
-      particleUniforms.uPulse.value = pulse;
+      canopyUniforms.uTime.value = elapsed;
+      canopyUniforms.uMouseSym.value.copy(ptrSmooth);
+      canopyUniforms.uPulse.value = pulse;
+      canopyUniforms.uPulseAge.value = pulseAge;
 
-      // Subtle symmetrical camera hover float
-      camera.position.y = 2.35 + (ptrSmooth.y - 0.5) * 0.45 + Math.sin(elapsed * 0.4) * 0.08;
-      camera.lookAt(0, 0.25, -6);
+      coreLight.intensity = 7.5 + Math.sin(elapsed * 1.8) * 1.4 + pulse * 14.0;
 
-      // Pillars breathe in subtle symmetrical elevation waves
-      for (const pair of pillarPairs) {
-        const lift = Math.sin(elapsed * 0.9 - pair.idx * 0.55) * 0.28 + pulse * 0.45;
-        const spreadX = pair.baseX + ptrSmooth.x * 0.35;
-        pair.left.position.set(-spreadX, 0.3 + lift, pair.baseZ);
-        pair.right.position.set(spreadX, 0.3 + lift, pair.baseZ);
+      // Symmetrical camera gentle orbital breathing
+      camera.position.y = 1.4 + (ptrSmooth.y - 0.5) * 0.72 + Math.sin(elapsed * 0.45) * 0.14;
+      camera.position.z = 9.2 - ptrSmooth.x * 0.65;
+      camera.lookAt(0, 0.15 + (ptrSmooth.y - 0.5) * 0.18, -6.0);
+
+      // Update all 220 mirrored beveled prism blades
+      for (let i = 0; i < totalBlades; i++) {
+        const b = bladesMeta[i];
+        const wave =
+          Math.sin(b.col * 0.52 - elapsed * 1.35 + b.row * 0.4) * 0.28 +
+          Math.cos(b.row * 0.65 + elapsed * 0.95) * 0.18;
+
+        const shock =
+          Math.exp(-Math.pow(b.distCenter - pulseAge * 9.5, 2) * 0.38) * pulse * 0.85;
+
+        const wingSpread = 1.0 + ptrSmooth.x * 0.08;
+        _dummy.position.set(
+          b.baseX * wingSpread,
+          b.baseY + wave * 0.45 + shock * 0.65,
+          b.baseZ
+        );
+
+        _dummy.rotation.set(
+          wave * 0.65 + (ptrSmooth.y - 0.5) * 0.42 + shock * 0.85,
+          b.side * (0.48 + ptrSmooth.x * 0.22 + wave * 0.35),
+          b.side * (-0.36 - b.col * 0.045 - shock * 0.4)
+        );
+        _dummy.scale.setScalar(b.scale * (1.0 + shock * 0.22));
+        _dummy.updateMatrix();
+        bladeMesh.setMatrixAt(i, _dummy.matrix);
+
+        // Dynamic alabaster flash on shockwave crest
+        if (shock > 0.12) {
+          const colNorm = b.col / (colsPerSide - 1);
+          if (colNorm < 0.45) {
+            _color.copy(_colDeep).lerp(_colSteel, colNorm / 0.45);
+          } else {
+            _color.copy(_colSteel).lerp(_colVermilion, Math.pow((colNorm - 0.45) / 0.55, 1.3));
+          }
+          _color.lerp(_colAlabaster, Math.min(1, shock * 0.85));
+          bladeMesh.setColorAt(i, _color);
+        }
       }
-      pillarCoreMat.opacity = 0.18 + pulse * 0.25;
+      bladeMesh.instanceMatrix.needsUpdate = true;
+      if (pulse > 0.02 && bladeMesh.instanceColor) {
+        bladeMesh.instanceColor.needsUpdate = true;
+      }
+
+      // Update composite architectural pylons
+      for (const pair of pylonPairs) {
+        const lift = Math.sin(elapsed * 0.85 - pair.idx * 0.8) * 0.24 + pulse * 0.35;
+        const spreadX = pair.baseX + ptrSmooth.x * 0.38;
+        pair.left.position.set(-spreadX, lift, pair.baseZ);
+        pair.right.position.set(spreadX, lift, pair.baseZ);
+        pair.crownL.rotation.y = elapsed * 0.9 + pair.idx;
+        pair.crownR.rotation.y = -elapsed * 0.9 - pair.idx;
+      }
+      pylonSlitMat.opacity = 0.65 + Math.sin(elapsed * 1.6) * 0.2 + pulse * 0.35;
 
       renderer.render(scene, camera);
 
@@ -297,13 +587,26 @@ export function WebGLParticleWave() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
 
-      particleGeo.dispose();
-      particleMat.dispose();
-      pillarGeo.dispose();
-      pillarEdgeGeo.dispose();
-      pillarCoreMat.dispose();
-      pillarEdgeMat.dispose();
+      bladeGeo.dispose();
+      bladeMat.dispose();
+      lowerCanopy.geo.dispose();
+      lowerCanopy.mat.dispose();
+      upperCanopy.geo.dispose();
+      upperCanopy.mat.dispose();
+      plinthGeo.dispose();
+      shaftGeo.dispose();
+      shaftEdges.dispose();
+      slitGeo.dispose();
+      crownGeo.dispose();
+      pylonBodyMat.dispose();
+      pylonEdgeMat.dispose();
+      pylonSlitMat.dispose();
+      pylonCrownMat.dispose();
+      emberGeo.dispose();
+      emberMat.dispose();
+      envTex.dispose();
       renderer.dispose();
 
       if (renderer.domElement.parentNode === container) {
@@ -318,7 +621,7 @@ export function WebGLParticleWave() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[#06070B]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-transparent to-[#06070B]" />
     </div>
   );
 }

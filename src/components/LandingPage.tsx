@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Eye, EyeOff, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BlogPost, EssayShelf } from '../types/blog.ts';
@@ -53,6 +53,7 @@ export function LandingPage({
   const [activeNote, setActiveNote] = useState(0);
   const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>('All');
   const [inlineQuery, setInlineQuery] = useState('');
+  const [observeScene, setObserveScene] = useState(false);
 
   const curated = useMemo(() => {
     const blackWhitePost = findPostByHints(posts, ['black-and-white']);
@@ -201,17 +202,29 @@ export function LandingPage({
 
   return (
     <div ref={containerRef} className="relative z-10 w-full bg-[#06070B] text-[#F5F2EB]">
-      {/* HERO STAGE: SYMMETRICAL 3D PARTICLE WAVE CANYON + ILLUMINATED MONOLITHS */}
+      {/* HERO STAGE: SYMMETRICAL 3D KINETIC CRYSTALLINE SCULPTURE */}
       <section className="relative w-full min-h-[95dvh] flex flex-col justify-between overflow-hidden">
         <WebGLParticleWave />
 
         <div className="relative z-10 flex-1 flex flex-col justify-between pt-24 pb-10 px-5 sm:px-10 max-w-[1440px] w-full mx-auto">
-          <div className="hero-rise flex items-center justify-between font-mono-code text-[11px] uppercase tracking-[0.26em] text-[#9DB4D0]/85">
+          <div
+            className={`hero-rise flex items-center justify-between font-mono-code text-[11px] uppercase tracking-[0.26em] text-[#9DB4D0]/85 transition-opacity duration-300 ${
+              observeScene ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          >
             <span>Monograph Series · Vol. IV</span>
             <span className="tabular-nums">{posts.length} Field Notes</span>
           </div>
 
-          <div className="my-auto py-10 text-center space-y-6">
+          <div
+            className={`my-auto py-10 text-center space-y-6 transition-all duration-300 ${
+              observeScene ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
+            }`}
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(6, 7, 11, 0.62) 0%, rgba(6, 7, 11, 0.2) 52%, rgba(6, 7, 11, 0) 76%)',
+            }}
+          >
             <h1 className="leading-[0.86] select-none">
               <span className="hero-rise block font-mono-code text-xs sm:text-sm uppercase tracking-[0.38em] text-[#FF4D2E] mb-4">
                 Cinema · Monsoon · Late Hours
@@ -224,7 +237,7 @@ export function LandingPage({
               </span>
             </h1>
 
-            <p className="hero-rise max-w-xl mx-auto font-sans-ui text-base sm:text-lg text-[#F5F2EB]/75 leading-relaxed pt-2">
+            <p className="hero-rise max-w-xl mx-auto font-sans-ui text-base sm:text-lg text-[#F5F2EB]/85 leading-relaxed pt-2">
               Midnight film reviews, rain-soaked street journals, Tamil observations, and hand-built tools collected between 2022 and 2026.
             </p>
 
@@ -241,7 +254,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={() => scrollTo('all-dispatches')}
-                className="editorial-link gap-2 text-[#F5F2EB]/85 hover:text-[#9DB4D0] cursor-pointer"
+                className="editorial-link gap-2 text-[#F5F2EB]/90 hover:text-[#9DB4D0] cursor-pointer"
               >
                 <span>Browse All {posts.length}</span>
                 <ArrowDown className="w-3.5 h-3.5" />
@@ -249,9 +262,16 @@ export function LandingPage({
             </div>
           </div>
 
-          <div className="hero-rise flex items-center justify-between pt-4 border-t border-[#F5F2EB]/12 font-mono-code text-[11px] uppercase tracking-[0.22em] text-[#9DB4D0]/70">
-            <span>Move Cursor to Ripple Terrain</span>
-            <span>Click Horizon to Pulse</span>
+          <div className="hero-rise flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#F5F2EB]/12 font-mono-code text-[11px] uppercase tracking-[0.22em] text-[#9DB4D0]/75">
+            <span>Move Cursor to Sculpt Wings · Click to Pulse Shockwave</span>
+            <button
+              type="button"
+              onClick={() => setObserveScene((prev) => !prev)}
+              className="inline-flex items-center gap-2 text-[#F5F2EB]/85 hover:text-[#FF4D2E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {observeScene ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>{observeScene ? 'Restore Title' : 'Observe Scene'}</span>
+            </button>
           </div>
         </div>
       </section>
