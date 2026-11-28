@@ -1,143 +1,147 @@
-import { Moon, RefreshCw, Search, Sun, X } from 'lucide-react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EssayCurtain } from './components/EssayCurtain.tsx';
-import { ListView } from './components/ListView.tsx';
-import { WheelView } from './components/WheelView.tsx';
-import { getStaticBundledPosts, syncPostsFromGitHub } from './lib/markdownPosts.ts';
+import { ArchiveLedger } from './components/ArchiveLedger.tsx';
+import { DispatchDetailPage } from './components/DispatchDetailPage.tsx';
+import { LandingPage } from './components/LandingPage.tsx';
+import { getStaticBundledPosts } from './lib/markdownPosts.ts';
 import type { BlogPost, EssayShelf } from './types/blog.ts';
 
-type GalleryMode = 'wheel' | 'list';
+gsap.registerPlugin(ScrollTrigger);
 
-const SHELF_FILTERS: { id: EssayShelf | 'All'; label: string }[] = [
-  { id: 'All', label: 'All' },
-  { id: 'Life & Reflections', label: 'Life' },
-  { id: 'Travel & Places', label: 'Travel' },
-  { id: 'Code & Craft', label: 'Code' },
-  { id: 'Tamil', label: 'Tamil' },
-];
+interface RouteState {
+  view: 'home' | 'archive';
+  postId: string | null;
+}
 
-function readPostIdFromUrl(): string | null {
+function readRouteFromUrl(): RouteState {
   const params = new URLSearchParams(window.location.search);
-  return params.get('post');
+  const postId = params.get('post');
+  const viewParam = params.get('view');
+  return {
+    view: viewParam === 'archive' ? 'archive' : 'home',
+    postId,
+  };
 }
 
 export default function App() {
-  const initialData = useMemo(() => getStaticBundledPosts(), []);
-  const [posts, setPosts] = useState<BlogPost[]>(initialData.posts);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const posts = useMemo(() => getStaticBundledPosts().posts, []);
 
-  const [mode, setMode] = useState<GalleryMode>('wheel');
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>('All');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [openPostId, setOpenPostId] = useState<string | null>(() => readPostIdFromUrl());
+  const initialRoute = useMemo(() => readRouteFromUrl(), []);
+  const [activeView, setActiveView] = useState<'home' | 'archive'>(initialRoute.view);
+  const [archiveShelf, setArchiveShelf] = useState<EssayShelf | 'All'>('All');
+  const [openPostId, setOpenPostId] = useState<string | null>(initialRoute.postId);
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('blog_theme') === 'dark';
-    } catch {
-      return false;
-    }
-  });
+  const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    try {
-      localStorage.setItem('blog_theme', isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage error
-    }
-  }, [isDark]);
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
 
-  const filteredPosts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return posts.filter((post) => {
-      if (selectedShelf !== 'All' && post.shelf !== selectedShelf) return false;
-      if (!q) return true;
-      return (
-        post.title.toLowerCase().includes(q) ||
-        post.filename.toLowerCase().includes(q) ||
-        post.content.toLowerCase().includes(q)
-      );
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
     });
-  }, [posts, selectedShelf, searchQuery]);
+    lenisRef.current = lenis;
 
-  // Keep activeIndex in bounds when filtering changes
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [selectedShelf, searchQuery]);
+    lenis.on('scroll', () => {
+      ScrollTrigger.update();
+    });
+
+    const onTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
-      setOpenPostId(readPostIdFromUrl());
+      const next = readRouteFromUrl();
+      setActiveView(next.view);
+      setOpenPostId(next.postId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const pushRoute = useCallback((view: 'home' | 'archive', postId: string | null) => {
+    const url = new URL(window.location.href);
+    if (view === 'archive') {
+      url.searchParams.set('view', 'archive');
+    } else {
+      url.searchParams.delete('view');
+    }
+    if (postId) {
+      url.searchParams.set('post', postId);
+    } else {
+      url.searchParams.delete('post');
+    }
+    window.history.pushState({ view, postId }, '', url.toString());
+  }, []);
+
+  const handleOpenPost = useCallback(
+    (post: BlogPost) => {
+      setOpenPostId(post.id);
+      pushRoute(activeView, post.id);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [activeView, pushRoute]
+  );
+
+  const handleCloseDetail = useCallback(() => {
+    setOpenPostId(null);
+    pushRoute(activeView, null);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setTimeout(() => ScrollTrigger.refresh(), 60);
+  }, [activeView, pushRoute]);
+
+  const handleNavigateView = useCallback(
+    (view: 'home' | 'archive', shelf: EssayShelf | 'All' = 'All') => {
+      if (view === 'archive') {
+        setArchiveShelf(shelf);
+      }
+      setActiveView(view);
+      setOpenPostId(null);
+      pushRoute(view, null);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      setTimeout(() => ScrollTrigger.refresh(), 60);
+    },
+    [pushRoute]
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        if (e.key === 'Escape') {
-          setSearchOpen(false);
-          setSearchQuery('');
-        }
-        return;
-      }
-      if (e.key === '/' && !openPostId) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === '/' && !openPostId && activeView !== 'archive') {
         e.preventDefault();
-        setSearchOpen(true);
-        setTimeout(() => searchInputRef.current?.focus(), 20);
+        handleNavigateView('archive', 'All');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openPostId]);
-
-  const handleOpenPost = useCallback(
-    (post: BlogPost) => {
-      const idx = filteredPosts.findIndex((p) => p.id === post.id);
-      if (idx >= 0) setActiveIndex(idx);
-      setOpenPostId(post.id);
-      const url = new URL(window.location.href);
-      url.searchParams.set('post', post.id);
-      window.history.pushState({ postId: post.id }, '', url.toString());
-    },
-    [filteredPosts]
-  );
-
-  const handleClosePost = useCallback(() => {
-    setOpenPostId(null);
-    const url = new URL(window.location.href);
-    url.searchParams.delete('post');
-    window.history.pushState({}, '', url.toString());
-  }, []);
-
-  const handleSyncGitHub = useCallback(async () => {
-    setIsSyncing(true);
-    try {
-      const synced = await syncPostsFromGitHub();
-      setPosts(synced.posts);
-      if (synced.meta.newOrUpdatedCount > 0) {
-        setSyncNotice(`${synced.meta.newOrUpdatedCount} new synced`);
-      } else {
-        setSyncNotice(`${synced.meta.totalCount} up to date`);
-      }
-      setTimeout(() => setSyncNotice(null), 3000);
-    } catch {
-      setSyncNotice('Sync unavailable');
-      setTimeout(() => setSyncNotice(null), 3000);
-    } finally {
-      setIsSyncing(false);
-    }
-  }, []);
+  }, [openPostId, activeView, handleNavigateView]);
 
   const openedPost = useMemo(() => {
     if (!openPostId) return null;
@@ -145,147 +149,87 @@ export default function App() {
   }, [posts, openPostId]);
 
   return (
-    <div className="min-h-dvh w-full bg-[#FBF9F5] dark:bg-[#0E0D0C] text-stone-950 dark:text-stone-50">
-      {/* Floating Minimalist Mode Switcher — Top Left (no header bar) */}
-      <div className="fixed top-6 left-5 sm:left-10 lg:left-12 z-30 flex items-baseline gap-1.5 text-sm sm:text-base font-medium">
-        <button
-          type="button"
-          onClick={() => setMode('wheel')}
-          className={`transition-opacity cursor-pointer whitespace-nowrap shrink-0 underline-offset-4 ${
-            mode === 'wheel'
-              ? 'opacity-100 underline decoration-stone-900 dark:decoration-stone-100'
-              : 'opacity-40 hover:opacity-80'
-          }`}
-        >
-          Wheel,
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('list')}
-          className={`transition-opacity cursor-pointer whitespace-nowrap shrink-0 underline-offset-4 ${
-            mode === 'list'
-              ? 'opacity-100 underline decoration-stone-900 dark:decoration-stone-100'
-              : 'opacity-40 hover:opacity-80'
-          }`}
-        >
-          List
-        </button>
-      </div>
-
-      {/* Floating Minimalist Inline Controls — Top Right (no header bar) */}
-      <div className="fixed top-6 right-5 sm:right-10 lg:right-12 z-30 flex items-center gap-3 sm:gap-5 text-xs sm:text-sm">
-        {/* Inline Shelf Filters */}
-        <div className="hidden md:flex items-center gap-3" role="tablist" aria-label="Filter essays by shelf">
-          {SHELF_FILTERS.map((shelf) => {
-            const active = selectedShelf === shelf.id;
-            return (
-              <button
-                key={shelf.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedShelf(shelf.id)}
-                className={`transition-opacity cursor-pointer whitespace-nowrap shrink-0 underline-offset-4 ${
-                  active
-                    ? 'opacity-100 font-medium text-[#9A3412] dark:text-orange-400 underline'
-                    : 'opacity-45 hover:opacity-90'
-                }`}
-              >
-                {shelf.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Inline Expandable Search */}
-        {searchOpen ? (
-          <div className="flex items-center gap-1.5 border-b border-stone-400 dark:border-stone-600 pb-0.5">
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter..."
-              aria-label="Search essays"
-              className="w-28 sm:w-40 bg-transparent text-xs sm:text-sm focus:outline-none placeholder:text-stone-400"
-            />
+    <div className="min-h-dvh w-full relative bg-[#06070B] text-[#F5F2EB] selection:bg-[#FF4D2E] selection:text-[#06070B]">
+      {/* Minimal Floating Top Navigation */}
+      {!openedPost && (
+        <header className="fixed top-0 inset-x-0 z-30 pointer-events-none">
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-10 h-16 flex items-center justify-between">
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSearchOpen(false);
-              }}
-              aria-label="Close search"
-              className="opacity-60 hover:opacity-100 cursor-pointer"
+              onClick={() => handleNavigateView('home')}
+              className="pointer-events-auto font-mono-code text-xs uppercase tracking-[0.26em] text-[#F5F2EB]/90 hover:text-[#FF4D2E] transition-colors cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              IN TRANSIT
             </button>
+
+            <nav
+              aria-label="Primary view switch"
+              className="pointer-events-auto flex items-center gap-6 px-4 py-1.5 bg-[#06070B]/92 border border-[#F5F2EB]/15 font-mono-code text-xs uppercase tracking-widest"
+            >
+              <button
+                type="button"
+                onClick={() => handleNavigateView('home')}
+                className={`cursor-pointer whitespace-nowrap transition-colors ${
+                  activeView === 'home' ? 'text-[#FF4D2E] font-medium' : 'text-[#F5F2EB]/60 hover:text-[#9DB4D0]'
+                }`}
+              >
+                Dispatches
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNavigateView('archive', 'All')}
+                className={`cursor-pointer whitespace-nowrap tabular-nums transition-colors ${
+                  activeView === 'archive' ? 'text-[#FF4D2E] font-medium' : 'text-[#F5F2EB]/60 hover:text-[#9DB4D0]'
+                }`}
+              >
+                Index ({posts.length})
+              </button>
+            </nav>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setSearchOpen(true);
-              setTimeout(() => searchInputRef.current?.focus(), 20);
-            }}
-            aria-label="Search essays"
-            className="opacity-55 hover:opacity-100 transition-opacity cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Search</span>
-          </button>
-        )}
-
-        {/* GitHub Sync */}
-        <button
-          type="button"
-          onClick={handleSyncGitHub}
-          disabled={isSyncing}
-          className="opacity-55 hover:opacity-100 transition-opacity cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-40"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">{syncNotice || 'Sync'}</span>
-        </button>
-
-        {/* Paper / Ink Theme */}
-        <button
-          type="button"
-          onClick={() => setIsDark((d) => !d)}
-          aria-label={isDark ? 'Switch to Paper mode' : 'Switch to Ink mode'}
-          className="opacity-55 hover:opacity-100 transition-opacity cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-        >
-          {isDark ? <Sun className="w-3.5 h-3.5 text-orange-400" /> : <Moon className="w-3.5 h-3.5" />}
-        </button>
-      </div>
-
-      {/* Main Gallery Canvas (Wheel or List) */}
-      <main>
-        {mode === 'wheel' ? (
-          <WheelView
-            posts={filteredPosts}
-            activeIndex={activeIndex}
-            onChangeIndex={setActiveIndex}
-            onOpenPost={handleOpenPost}
-          />
-        ) : (
-          <ListView
-            posts={filteredPosts}
-            activeIndex={activeIndex}
-            onHoverIndex={setActiveIndex}
-            onOpenPost={handleOpenPost}
-          />
-        )}
-      </main>
-
-      {/* Slide-Up Editorial Reading Curtain */}
-      {openedPost && (
-        <EssayCurtain
-          post={openedPost}
-          allPosts={filteredPosts.length > 0 ? filteredPosts : posts}
-          onClose={handleClosePost}
-          onSelectPost={handleOpenPost}
-        />
+        </header>
       )}
+
+      {/* Main View Router */}
+      <main className="relative z-10">
+        <AnimatePresence mode="wait">
+          {openedPost ? (
+            <DispatchDetailPage
+              key={`detail-${openedPost.id}`}
+              post={openedPost}
+              allPosts={posts}
+              backLabel={activeView === 'archive' ? 'Back to Index' : 'Back to Home'}
+              onBack={handleCloseDetail}
+              onOpenArchive={() => handleNavigateView('archive', 'All')}
+              onSelectPost={handleOpenPost}
+            />
+          ) : activeView === 'archive' ? (
+            <ArchiveLedger
+              key="archive-ledger"
+              posts={posts}
+              initialShelf={archiveShelf}
+              onOpenPost={handleOpenPost}
+              onBackToStory={() => handleNavigateView('home')}
+            />
+          ) : (
+            <LandingPage
+              key="landing-page"
+              posts={posts}
+              onOpenPost={handleOpenPost}
+              onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
+              onScrollToSection={(id) => {
+                const target = document.getElementById(id);
+                if (!target) return;
+                if (lenisRef.current) {
+                  lenisRef.current.scrollTo(target, { duration: 1.2 });
+                } else {
+                  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+            />
+          )}
+        </AnimatePresence>
+      </main>
     </div>
   );
 }

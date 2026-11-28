@@ -1,48 +1,22 @@
 import type { ArchiveSyncMeta, BlogPost, EssayHeading, EssayShelf } from '../types/blog.ts';
 
-interface GitHubRepoConfig {
-  owner: string;
-  repo: string;
-  branch: string;
-}
-
-interface GitTreeEntry {
-  path: string;
-  type: string;
-  sha: string;
-}
-
 const POSTS_PATH = '_posts';
-const LOCAL_CACHE_KEY = 'pappater_blog_remote_posts_v1';
 
-// Eagerly bundle all markdown files inside /_posts/** at build time (100% static, works offline)
+// Eagerly bundle all markdown files inside /_posts/** in this repository at build time
 const BUNDLED_MARKDOWN_MODULES = import.meta.glob('/_posts/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
-export function detectGitHubRepo(): GitHubRepoConfig {
-  const envOwner = import.meta.env.VITE_GITHUB_OWNER as string | undefined;
-  const envRepo = import.meta.env.VITE_GITHUB_REPO as string | undefined;
-  const envBranch = (import.meta.env.VITE_GITHUB_BRANCH as string | undefined) || 'main';
-
-  if (envOwner && envRepo) {
-    return { owner: envOwner, repo: envRepo, branch: envBranch };
+function detectRepoLocation(): { owner: string; repo: string; branch: string; isGitHubPages: boolean } {
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) {
+    const owner = window.location.hostname.replace(/\.github\.io$/, '');
+    const firstSegment = window.location.pathname.split('/').filter(Boolean)[0];
+    const repo = firstSegment || `${owner}.github.io`;
+    return { owner, repo, branch: 'main', isGitHubPages: true };
   }
-
-  // Auto-detect when hosted on GitHub Pages: https://<owner>.github.io/<repo>/
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host.endsWith('.github.io')) {
-      const owner = host.replace(/\.github\.io$/, '');
-      const firstSegment = window.location.pathname.split('/').filter(Boolean)[0];
-      const repo = firstSegment || `${owner}.github.io`;
-      return { owner, repo, branch: envBranch };
-    }
-  }
-
-  return { owner: 'pappater', repo: 'blog', branch: envBranch };
+  return { owner: '', repo: '', branch: 'main', isGitHubPages: false };
 }
 
 function encodeRepoPath(repoPath: string): string {
@@ -148,20 +122,13 @@ function parseFrontmatter(rawText: string): {
   return { hasFrontmatter: true, data, body: match[2] };
 }
 
-function cleanJekyllMarkdown(body: string, repoConfig: GitHubRepoConfig): string {
-  const rawBase = `https://raw.githubusercontent.com/${repoConfig.owner}/${repoConfig.repo}/${repoConfig.branch}`;
+function cleanJekyllMarkdown(body: string): string {
   let cleaned = body;
-
-  cleaned = cleaned.replace(/\{\{\s*site\.baseurl\s*\}\}/g, rawBase);
-  cleaned = cleaned.replace(
-    /\{\{\s*['"]([^'"]+)['"]\s*\|\s*relative_url\s*\}\}/g,
-    `${rawBase}$1`
-  );
+  cleaned = cleaned.replace(/\{\{\s*site\.baseurl\s*\}\}/g, '');
+  cleaned = cleaned.replace(/\{\{\s*['"]([^'"]+)['"]\s*\|\s*relative_url\s*\}\}/g, '$1');
   cleaned = cleaned.replace(/\{%\s*highlight\s+([a-zA-Z0-9_-]+)(?:\s+[^%]*)?%\}/g, '```$1');
   cleaned = cleaned.replace(/\{%\s*endhighlight\s*%\}/g, '```');
   cleaned = cleaned.replace(/\{%\s*(?:raw|endraw)\s*%\}/g, '');
-  cleaned = cleaned.replace(/!\[([^\]]*)\]\((\/assets\/[^)]+)\)/g, `![$1](${rawBase}$2)`);
-
   return cleaned.trim();
 }
 
@@ -289,13 +256,12 @@ function parseDateSafe(
 export function parseMarkdownPost(
   repoPath: string,
   sha: string,
-  rawMarkdown: string,
-  repoConfig: GitHubRepoConfig
+  rawMarkdown: string
 ): BlogPost {
   const normalizedPath = repoPath.replace(/^\/+/, '');
   const filename = normalizedPath.split('/').pop() || normalizedPath;
   const { hasFrontmatter, data, body } = parseFrontmatter(rawMarkdown);
-  const cleanedBody = cleanJekyllMarkdown(body, repoConfig);
+  const cleanedBody = cleanJekyllMarkdown(body);
 
   let title = data.title?.trim() || '';
   if (!title) {
@@ -329,6 +295,11 @@ export function parseMarkdownPost(
   const headings = extractHeadings(cleanedBody);
   const excerpt = buildExcerpt(cleanedBody, title);
   const encodedPath = encodeRepoPath(normalizedPath);
+  const repoLoc = detectRepoLocation();
+
+  const sourceUrl = repoLoc.isGitHubPages
+    ? `https://github.com/${repoLoc.owner}/${repoLoc.repo}/blob/${repoLoc.branch}/${encodedPath}`
+    : '';
 
   return {
     id: slugifyId(normalizedPath),
@@ -349,8 +320,8 @@ export function parseMarkdownPost(
     readingTimeMinutes,
     headings,
     hasFrontmatter,
-    githubUrl: `https://github.com/${repoConfig.owner}/${repoConfig.repo}/blob/${repoConfig.branch}/${encodedPath}`,
-    rawUrl: `https://raw.githubusercontent.com/${repoConfig.owner}/${repoConfig.repo}/${repoConfig.branch}/${encodedPath}`,
+    githubUrl: sourceUrl,
+    rawUrl: `/${normalizedPath}`,
   };
 }
 
@@ -361,143 +332,33 @@ function sortPosts(posts: BlogPost[]): BlogPost[] {
   });
 }
 
-function loadCachedRemotePosts(): Record<string, { sha: string; raw: string }> {
-  try {
-    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) as Record<string, { sha: string; raw: string }>;
-  } catch {
-    return {};
-  }
-}
-
-function saveCachedRemotePosts(cache: Record<string, { sha: string; raw: string }>): void {
-  try {
-    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    // Ignore quota errors
-  }
-}
-
 export function getStaticBundledPosts(): { posts: BlogPost[]; meta: ArchiveSyncMeta } {
-  const repoConfig = detectGitHubRepo();
-  const bundledMap = new Map<string, BlogPost>();
+  const repoLoc = detectRepoLocation();
+  const postsList: BlogPost[] = [];
 
   for (const [modulePath, rawContent] of Object.entries(BUNDLED_MARKDOWN_MODULES)) {
     const normalizedPath = modulePath.replace(/^\/+/, '');
-    const post = parseMarkdownPost(normalizedPath, `bundled:${normalizedPath}`, rawContent, repoConfig);
-    bundledMap.set(normalizedPath, post);
+    postsList.push(parseMarkdownPost(normalizedPath, `local:${normalizedPath}`, rawContent));
   }
 
-  // Merge any cached remote posts discovered via browser GitHub sync
-  const remoteCache = loadCachedRemotePosts();
-  for (const [remotePath, entry] of Object.entries(remoteCache)) {
-    const post = parseMarkdownPost(remotePath, entry.sha, entry.raw, repoConfig);
-    bundledMap.set(remotePath, post);
-  }
-
-  const posts = sortPosts(Array.from(bundledMap.values()));
+  const posts = sortPosts(postsList);
 
   return {
     posts,
     meta: {
-      owner: repoConfig.owner,
-      repo: repoConfig.repo,
-      branch: repoConfig.branch,
+      owner: repoLoc.owner,
+      repo: repoLoc.repo,
+      branch: repoLoc.branch,
       postsPath: POSTS_PATH,
-      repoUrl: `https://github.com/${repoConfig.owner}/${repoConfig.repo}`,
-      postsTreeUrl: `https://github.com/${repoConfig.owner}/${repoConfig.repo}/tree/${repoConfig.branch}/${POSTS_PATH}`,
+      repoUrl: repoLoc.isGitHubPages ? `https://github.com/${repoLoc.owner}/${repoLoc.repo}` : '',
+      postsTreeUrl: repoLoc.isGitHubPages
+        ? `https://github.com/${repoLoc.owner}/${repoLoc.repo}/tree/${repoLoc.branch}/${POSTS_PATH}`
+        : '',
       totalCount: posts.length,
       syncedAt: new Date().toISOString(),
       cacheHit: true,
       staleFallback: false,
       newOrUpdatedCount: 0,
-    },
-  };
-}
-
-export async function syncPostsFromGitHub(): Promise<{ posts: BlogPost[]; meta: ArchiveSyncMeta }> {
-  const repoConfig = detectGitHubRepo();
-  const bundledByPath = new Map<string, string>();
-
-  for (const [modulePath, rawContent] of Object.entries(BUNDLED_MARKDOWN_MODULES)) {
-    bundledByPath.set(modulePath.replace(/^\/+/, ''), rawContent);
-  }
-
-  const treeUrl = `https://api.github.com/repos/${repoConfig.owner}/${repoConfig.repo}/git/trees/${repoConfig.branch}?recursive=1`;
-  const treeRes = await fetch(treeUrl, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-
-  if (!treeRes.ok) {
-    throw new Error(`GitHub sync returned HTTP ${treeRes.status}`);
-  }
-
-  const treeJson = (await treeRes.json()) as { tree?: GitTreeEntry[] };
-  const entries = (treeJson.tree || []).filter(
-    (item) =>
-      item.type === 'blob' &&
-      item.path.startsWith(`${POSTS_PATH}/`) &&
-      item.path.toLowerCase().endsWith('.md')
-  );
-
-  const remoteCache = loadCachedRemotePosts();
-  let newOrUpdatedCount = 0;
-
-  // Only fetch files that are NOT already cached with the exact same SHA
-  const toFetch = entries.filter((entry) => remoteCache[entry.path]?.sha !== entry.sha);
-
-  const batchSize = 10;
-  for (let i = 0; i < toFetch.length; i += batchSize) {
-    const batch = toFetch.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async (entry) => {
-        const url = `https://raw.githubusercontent.com/${repoConfig.owner}/${repoConfig.repo}/${repoConfig.branch}/${encodeRepoPath(entry.path)}`;
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const raw = await res.text();
-        const bundledRaw = bundledByPath.get(entry.path);
-        if (bundledRaw !== raw) {
-          newOrUpdatedCount++;
-        }
-        remoteCache[entry.path] = { sha: entry.sha, raw };
-      })
-    );
-  }
-
-  // Remove any stale remote cache entries that were deleted from the repo
-  const livePaths = new Set(entries.map((e) => e.path));
-  for (const cachedPath of Object.keys(remoteCache)) {
-    if (!livePaths.has(cachedPath)) {
-      delete remoteCache[cachedPath];
-    }
-  }
-  saveCachedRemotePosts(remoteCache);
-
-  const finalMap = new Map<string, BlogPost>();
-  for (const entry of entries) {
-    const raw = remoteCache[entry.path]?.raw ?? bundledByPath.get(entry.path);
-    if (raw !== undefined) {
-      finalMap.set(entry.path, parseMarkdownPost(entry.path, entry.sha, raw, repoConfig));
-    }
-  }
-
-  const posts = sortPosts(Array.from(finalMap.values()));
-
-  return {
-    posts,
-    meta: {
-      owner: repoConfig.owner,
-      repo: repoConfig.repo,
-      branch: repoConfig.branch,
-      postsPath: POSTS_PATH,
-      repoUrl: `https://github.com/${repoConfig.owner}/${repoConfig.repo}`,
-      postsTreeUrl: `https://github.com/${repoConfig.owner}/${repoConfig.repo}/tree/${repoConfig.branch}/${POSTS_PATH}`,
-      totalCount: posts.length,
-      syncedAt: new Date().toISOString(),
-      cacheHit: toFetch.length === 0,
-      staleFallback: false,
-      newOrUpdatedCount,
     },
   };
 }
