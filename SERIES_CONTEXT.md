@@ -26,3 +26,9 @@
 
 ## Episode Log
 - **Episode 01** (`2026-11-29-the-blank-man-ep01-the-house-where-nobody-smiles.md`): First time at a Tamil Nadu death house (*சாவு வீடு*). Witnessing the pandal threshold, timed *oppari*, the freezer glass box, men on the verandah managing logistics, hands weaving the bamboo bier, *parai* & *vaikkarisi*, and walking back alone into the unscripted silence.
+- **Episode 02** (`2026-11-29-the-blank-man-ep02-the-corridor-of-blue-slips.md`): First time waiting inside a Tamil Nadu government hospital outpatient corridor (*அரசு மருத்துவமனை*). Stepping past the iron gate before shutters lift, receiving a stamped blue slip (*நீலச் சீட்டு*), sitting on cold steel benches beside uncomplaining strangers, names called through a curtain, unspoken water shared from a cloth bundle, a ninety-second consultation, and stepping back into morning traffic humbled by ordinary endurance.
+
+## Upcoming Topic Recommendations
+- **Episode 03 Idea**: First time attending a noisy *Kalyana Mandapam* wedding—watching strangers eat in timed dining shifts, pose under flashlights, and perform festive joy on schedule.
+- **Episode 04 Idea**: First time caught inside a crowded temple chariot (*தேர்*) festival—observing hundreds of bodies pull thick coir ropes together without asking why.
+

@@ -138,7 +138,7 @@ export function DispatchDetailPage({
   onSelectPost,
 }: DispatchDetailPageProps) {
   const [fontPair, setFontPair] = useState<FontPair>('editorial');
-  const [bilingualView, setBilingualView] = useState<BilingualView>('parallel');
+  const [bilingualView, setBilingualView] = useState<BilingualView>('ta');
   const [copied, setCopied] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -156,7 +156,7 @@ export function DispatchDetailPage({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setScrollProgress(0);
-    setBilingualView('parallel');
+    setBilingualView('ta');
   }, [post.id]);
 
   useEffect(() => {
@@ -213,6 +213,16 @@ export function DispatchDetailPage({
     return post.content;
   }, [hasBilingualScenes, bilingualView, post]);
 
+  const singleColumnHeadings = useMemo(() => {
+    if (!hasBilingualScenes) return post.headings;
+    return post.headings.filter((h) => {
+      const hasTamil = /[\u0B80-\u0BFF]/.test(h.text);
+      if (bilingualView === 'ta') return hasTamil;
+      if (bilingualView === 'en') return !hasTamil;
+      return true;
+    });
+  }, [hasBilingualScenes, bilingualView, post.headings]);
+
   return (
     <motion.div
       key={post.id}
@@ -257,8 +267,8 @@ export function DispatchDetailPage({
               >
                 {(
                   [
-                    { id: 'parallel', label: 'Tamil ⇄ English' },
                     { id: 'ta', label: 'தமிழ்' },
+                    { id: 'parallel', label: 'Tamil ⇄ English' },
                     { id: 'en', label: 'English' },
                   ] as const
                 ).map((tab, idx) => (
@@ -378,8 +388,8 @@ export function DispatchDetailPage({
             <div className="flex flex-wrap items-center gap-2 font-mono-code text-xs font-bold">
               {(
                 [
-                  { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
                   { id: 'ta', label: 'தமிழ் மட்டும்' },
+                  { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
                   { id: 'en', label: 'English Only' },
                 ] as const
               ).map((tab) => (
@@ -531,13 +541,13 @@ export function DispatchDetailPage({
               </div>
             </dl>
 
-            {post.headings.length > 0 && (
+            {singleColumnHeadings.length > 0 && (
               <div className="space-y-3 pt-1">
                 <p className="font-sans-ui font-black uppercase text-sm tracking-tight text-[#0A0C08]">
                   In This Dispatch
                 </p>
                 <nav aria-label="Essay sections" className="space-y-2 text-xs font-mono-code font-bold">
-                  {post.headings.slice(0, 12).map((h) => (
+                  {singleColumnHeadings.slice(0, 12).map((h) => (
                     <a
                       key={h.id}
                       href={`#${h.id}`}
