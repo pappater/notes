@@ -1,11 +1,11 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, ArrowUpRight, Eye, EyeOff, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BlogPost, EssayShelf } from '../types/blog.ts';
+import { type MirrorPrintMode, MirrorPrintStage, type SharedRisoMotion } from './MirrorPrintStage.tsx';
 import { DispatchHorizonMotif, TransitSpectrumCanvas } from './StoryMotifs.tsx';
-import { WebGLParticleWave } from './WebGLParticleWave.tsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -32,6 +32,13 @@ const SHELF_FILTERS: { id: EssayShelf | 'All'; label: string }[] = [
   { id: 'Tamil', label: 'Tamil' },
 ];
 
+const PRINT_MODES: { id: MirrorPrintMode; label: string; inkColor: string }[] = [
+  { id: 'observant', label: 'Observant', inkColor: '#0D4682' },
+  { id: 'misprint', label: 'Misprint', inkColor: '#C93322' },
+  { id: 'reverie', label: 'Reverie', inkColor: '#E3C124' },
+  { id: 'boil', label: 'Ink Boil', inkColor: '#0D2444' },
+];
+
 function findPostByHints(posts: BlogPost[], hints: string[]): BlogPost | undefined {
   for (const hint of hints) {
     const lower = hint.toLowerCase();
@@ -50,10 +57,20 @@ export function LandingPage({
   onScrollToSection,
 }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const sharedMotionRef = useRef<SharedRisoMotion>({
+    blinkAmt: 0,
+    lookX: 0,
+    lookY: 0,
+    elapsed: 0,
+  });
+
   const [activeNote, setActiveNote] = useState(0);
   const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>('All');
   const [inlineQuery, setInlineQuery] = useState('');
-  const [observeScene, setObserveScene] = useState(false);
+  const [printMode, setPrintMode] = useState<MirrorPrintMode>('observant');
+  const [syncPulse, setSyncPulse] = useState(0);
+
+  const triggerSync = () => setSyncPulse((n) => n + 1);
 
   const curated = useMemo(() => {
     const blackWhitePost = findPostByHints(posts, ['black-and-white']);
@@ -163,9 +180,10 @@ export function LandingPage({
 
     const ctx = gsap.context(() => {
       gsap.from('.hero-rise', {
-        y: 26,
-        duration: 0.9,
-        stagger: 0.08,
+        y: 18,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.06,
         ease: 'power3.out',
       });
 
@@ -201,116 +219,158 @@ export function LandingPage({
   };
 
   return (
-    <div ref={containerRef} className="relative z-10 w-full bg-[#06070B] text-[#F5F2EB]">
-      {/* HERO STAGE: SYMMETRICAL 3D KINETIC CRYSTALLINE SCULPTURE */}
-      <section className="relative w-full min-h-[95dvh] flex flex-col justify-between overflow-hidden">
-        <WebGLParticleWave />
+    <div ref={containerRef} className="relative z-10 w-full bg-[#F7F3EB] text-[#0D2444]">
+      {/* HERO FOLIO: ASYMMETRIC PRINTMAKER'S SPREAD */}
+      <section className="relative pt-24 pb-12 sm:pb-16 px-6 sm:px-10 max-w-[1440px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+          {/* Left Column: Gallery Typography & Printmaker's Ink Registration Bar */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-10 py-2">
+            <div className="space-y-6">
+              <div className="hero-rise flex items-center justify-between font-mono-code text-xs text-[#0D4682] border-b border-[#0D2444]/15 pb-3">
+                <span>Monograph Edition · Vol. IV</span>
+                <span className="tabular-nums">{posts.length} Essays · 2022–2026</span>
+              </div>
 
-        <div className="relative z-10 flex-1 flex flex-col justify-between pt-24 pb-10 px-5 sm:px-10 max-w-[1440px] w-full mx-auto">
-          <div
-            className={`hero-rise flex items-center justify-between font-mono-code text-[11px] uppercase tracking-[0.26em] text-[#9DB4D0]/85 transition-opacity duration-300 ${
-              observeScene ? 'opacity-0 pointer-events-none' : 'opacity-100'
-            }`}
-          >
-            <span>Monograph Series · Vol. IV</span>
-            <span className="tabular-nums">{posts.length} Field Notes</span>
-          </div>
+              <h1 className="text-balance-head">
+                <span className="hero-rise block font-sans-ui font-extrabold text-[clamp(3.2rem,6.4vw,5.6rem)] leading-[0.86] tracking-[-0.045em] text-[#0D2444]">
+                  IN TRANSIT
+                </span>
+                <span className="hero-rise block font-display italic text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.08] text-[#C93322] mt-3">
+                  Essays on Cinema, Monsoon &amp; Memory
+                </span>
+              </h1>
 
-          <div
-            className={`my-auto py-10 text-center space-y-6 transition-all duration-300 ${
-              observeScene ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
-            }`}
-            style={{
-              background:
-                'radial-gradient(ellipse at center, rgba(6, 7, 11, 0.62) 0%, rgba(6, 7, 11, 0.2) 52%, rgba(6, 7, 11, 0) 76%)',
-            }}
-          >
-            <h1 className="leading-[0.86] select-none">
-              <span className="hero-rise block font-mono-code text-xs sm:text-sm uppercase tracking-[0.38em] text-[#FF4D2E] mb-4">
-                Cinema · Monsoon · Late Hours
-              </span>
-              <span className="hero-rise block font-sans-ui font-extrabold text-[clamp(3.2rem,9.5vw,9.2rem)] tracking-[-0.045em] uppercase text-[#F5F2EB]">
-                IN TRANSIT
-              </span>
-              <span className="hero-rise block font-display italic text-[clamp(2.2rem,5.4vw,4.8rem)] leading-[0.95] text-[#9DB4D0] mt-2">
-                Essays on Cinema, Monsoon &amp; Memory
-              </span>
-            </h1>
+              <p className="hero-rise font-sans-ui text-base sm:text-lg text-[#0D2444]/78 leading-relaxed max-w-lg">
+                Midnight film reviews, rain-soaked street journals, Tamil reflections, and hand-built tools—paired with a living risograph print stage.
+              </p>
 
-            <p className="hero-rise max-w-xl mx-auto font-sans-ui text-base sm:text-lg text-[#F5F2EB]/85 leading-relaxed pt-2">
-              Midnight film reviews, rain-soaked street journals, Tamil observations, and hand-built tools collected between 2022 and 2026.
-            </p>
+              <div className="hero-rise pt-2 flex flex-wrap items-center gap-6">
+                <button
+                  type="button"
+                  onClick={() => scrollTo('featured-spotlight')}
+                  className="inline-flex items-center gap-2.5 px-5 py-2.5 bg-[#C93322] text-[#F7F3EB] font-mono-code text-xs font-bold tracking-wide hover:bg-[#0D2444] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Read Spotlight</span>
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
 
-            <div className="hero-rise pt-4 flex flex-wrap items-center justify-center gap-8 font-mono-code text-xs uppercase tracking-widest">
-              <button
-                type="button"
-                onClick={() => scrollTo('featured-spotlight')}
-                className="editorial-link gap-2 text-[#FF4D2E] cursor-pointer"
-              >
-                <span>Enter Dispatches</span>
-                <ArrowDown className="w-3.5 h-3.5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo('all-dispatches')}
+                  className="editorial-link gap-2 font-mono-code text-xs text-[#0D4682] hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Explore Complete Index ({posts.length})</span>
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => scrollTo('all-dispatches')}
-                className="editorial-link gap-2 text-[#F5F2EB]/90 hover:text-[#9DB4D0] cursor-pointer"
-              >
-                <span>Browse All {posts.length}</span>
-                <ArrowDown className="w-3.5 h-3.5" />
-              </button>
+            {/* Printmaker's Ink Registration Control + Unboxed Folio Index */}
+            <div className="hero-rise space-y-6">
+              <div className="p-4 bg-[#EFECE3] border border-[#0D2444]/14 space-y-3">
+                <div className="flex items-center justify-between font-mono-code text-xs text-[#0D2444]">
+                  <span className="font-bold">Print Plate State</span>
+                  <span className="text-[#0D2444]/60">Synced across page</span>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Print Plate State"
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+                >
+                  {PRINT_MODES.map((item) => {
+                    const active = printMode === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setPrintMode(item.id);
+                          triggerSync();
+                        }}
+                        className={`flex items-center justify-center gap-2 px-2.5 py-2 font-mono-code text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          active
+                            ? 'bg-[#0D2444] text-[#F7F3EB] font-bold'
+                            : 'bg-[#F7F3EB] text-[#0D2444]/75 hover:text-[#C93322] border border-[#0D2444]/10'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: item.inkColor }}
+                        />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono-code text-xs text-[#0D2444]/65 border-t border-[#0D2444]/12 pt-4 tabular-nums">
+                <span>4 Curated Shelves</span>
+                <span aria-hidden="true">·</span>
+                <span>English &amp; தமிழ்</span>
+                <span aria-hidden="true">·</span>
+                <span>2022–2026 Archive</span>
+              </div>
             </div>
           </div>
 
-          <div className="hero-rise flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#F5F2EB]/12 font-mono-code text-[11px] uppercase tracking-[0.22em] text-[#9DB4D0]/75">
-            <span>Move Cursor to Sculpt Wings · Click to Pulse Shockwave</span>
-            <button
-              type="button"
-              onClick={() => setObserveScene((prev) => !prev)}
-              className="inline-flex items-center gap-2 text-[#F5F2EB]/85 hover:text-[#FF4D2E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {observeScene ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              <span>{observeScene ? 'Restore Title' : 'Observe Scene'}</span>
-            </button>
+          {/* Right Column: Gallery-Matted Living Hand-Drawn Risograph Artwork */}
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            <div className="flex-1 p-2.5 sm:p-3 bg-[#E7E3D9] border border-[#0D2444]/15 shadow-sm flex">
+              <MirrorPrintStage
+                mode={printMode}
+                syncPulse={syncPulse}
+                sharedMotionRef={sharedMotionRef}
+                onPulse={triggerSync}
+                className="lg:h-full"
+              />
+            </div>
+            <div className="flex items-center justify-between font-mono-code text-[11px] text-[#0D2444]/65 px-1">
+              <span>Plate IV — Self-Inspection in Cobalt, Cadmium &amp; Cinnabar</span>
+              <span>Move pointer or tap plate</span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* KINETIC SECTION RIBBON */}
+      {/* REFINED EDITORIAL FOLIO RIBBON */}
       <div
         aria-hidden="true"
-        className="marquee-band py-5 border-y border-[#F5F2EB]/12 overflow-hidden bg-[#0A0C12] select-none"
+        className="marquee-band py-3.5 border-y border-[#0D2444]/14 overflow-hidden bg-[#EFECE3] text-[#0D2444] select-none"
       >
-        <div className="marquee-track whitespace-nowrap font-mono-code text-xs uppercase tracking-[0.28em] text-[#9DB4D0]/85">
-          01 / Silver-Screen Criticism &nbsp;—&nbsp; 02 / Charminar &amp; Old Cities &nbsp;—&nbsp; 03 / Monsoon Nocturnes &nbsp;—&nbsp; 04 / Shell &amp; Git Tooling &nbsp;—&nbsp; 05 / Tamil Sketches &nbsp;—&nbsp; 01 / Silver-Screen Criticism
+        <div className="marquee-track whitespace-nowrap font-mono-code text-xs tracking-[0.22em]">
+          01 · Silver-Screen Criticism &nbsp;◆&nbsp; 02 · Charminar &amp; Old Cities &nbsp;◆&nbsp; 03 · Monsoon Nocturnes &nbsp;◆&nbsp; 04 · Shell &amp; Git Tooling &nbsp;◆&nbsp; 05 · Tamil Sketches &nbsp;◆&nbsp; 01 · Silver-Screen Criticism
         </div>
       </div>
 
-      {/* SPREAD A: SPOTLIGHT PASSAGES + INTERACTIVE WAVE SPECTRUM */}
+      {/* SPREAD 01: DEEP PRUSSIAN MIDNIGHT GALLERY — SPOTLIGHT EXCERPTS */}
       <section
         id="featured-spotlight"
-        className="py-16 sm:py-24 px-5 sm:px-10 max-w-[1440px] mx-auto"
+        className="w-full bg-[#0C192C] text-[#F7F3EB] py-16 sm:py-24 px-6 sm:px-10"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-7">
-            <div className="flex items-center gap-3 font-mono-code text-[11px] uppercase tracking-[0.24em] text-[#FF4D2E]">
-              <span>01</span>
-              <span className="h-px w-8 bg-[#FF4D2E]/55" />
-              <span>Spotlight Excerpts</span>
+            <div className="flex items-center gap-3 font-mono-code text-xs tracking-[0.18em] text-[#E3C124]">
+              <span>01. Spotlight Excerpts</span>
             </div>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[#F5F2EB]/15 pb-3 font-mono-code text-xs uppercase tracking-widest">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[#F7F3EB]/16 pb-3 font-mono-code text-xs">
               {spotlights.map((item, idx) => {
                 const active = activeNote === idx;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveNote(idx)}
-                    className={`cursor-pointer pb-1 transition-colors ${
+                    onClick={() => {
+                      setActiveNote(idx);
+                      triggerSync();
+                    }}
+                    className={`cursor-pointer pb-1 transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'text-[#FF4D2E] border-b border-[#FF4D2E]'
-                        : 'text-[#F5F2EB]/55 hover:text-[#9DB4D0]'
+                        ? 'text-[#E3C124] border-b-2 border-[#E3C124] font-bold'
+                        : 'text-[#F7F3EB]/60 hover:text-[#9AB5D6]'
                     }`}
                   >
                     0{idx + 1}. {item.label}
@@ -329,17 +389,17 @@ export function LandingPage({
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   className="space-y-5"
                 >
-                  <blockquote className="font-display italic text-3xl sm:text-5xl leading-[1.08] text-[#F5F2EB]">
+                  <blockquote className="font-display italic text-3xl sm:text-5xl leading-[1.08] text-[#F7F3EB]">
                     &ldquo;{currentSpotlight.quote}&rdquo;
                   </blockquote>
-                  <p className="font-sans-ui text-base sm:text-lg text-[#9DB4D0]/90 max-w-xl leading-relaxed">
+                  <p className="font-sans-ui text-base sm:text-lg text-[#9AB5D6] max-w-xl leading-relaxed">
                     {currentSpotlight.caption}
                   </p>
                   {currentSpotlight.targetPost && (
                     <button
                       type="button"
                       onClick={() => onOpenPost(currentSpotlight.targetPost!)}
-                      className="editorial-link gap-2 font-mono-code text-xs uppercase tracking-widest text-[#FF4D2E] cursor-pointer pt-1"
+                      className="editorial-link gap-2 font-mono-code text-xs text-[#E3C124] hover:text-[#F7F3EB] cursor-pointer pt-1"
                     >
                       <span>Open &ldquo;{currentSpotlight.targetPost.title}&rdquo;</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -351,67 +411,81 @@ export function LandingPage({
           </div>
 
           <div className="lg:col-span-5">
-            <div className="relative h-[260px] sm:h-[340px] w-full bg-[#0A0C12] border border-[#F5F2EB]/12 overflow-hidden">
-              <TransitSpectrumCanvas activeIndex={activeNote} />
-              <div className="pointer-events-none absolute inset-x-4 bottom-3 flex items-center justify-between font-mono-code text-[10px] uppercase tracking-[0.2em] text-[#9DB4D0]/65">
-                <span>Waveform · {currentSpotlight.label}</span>
-                <span>Interactive Field</span>
+            <div className="p-2.5 bg-[#E7E3D9] border border-[#F7F3EB]/15">
+              <div className="relative h-[280px] sm:h-[360px] w-full bg-[#ECE9E0] overflow-hidden">
+                <TransitSpectrumCanvas
+                  activeIndex={activeNote}
+                  printMode={printMode}
+                  syncPulse={syncPulse}
+                  sharedMotionRef={sharedMotionRef}
+                  onPulse={triggerSync}
+                />
+                <div className="pointer-events-none absolute inset-x-4 bottom-3 flex items-center justify-between font-mono-code text-[11px] text-[#0D2444]/80">
+                  <span>Etching · {currentSpotlight.label}</span>
+                  <span>Synced · {PRINT_MODES.find((m) => m.id === printMode)?.label}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SPREAD B: FOUR PERSPECTIVES */}
-      <section className="py-14 sm:py-20 px-5 sm:px-10 max-w-[1440px] mx-auto border-t border-[#F5F2EB]/12">
+      {/* SPREAD 02: FOUR PERSPECTIVES ON ALABASTER PAPER */}
+      <section
+        id="four-perspectives"
+        className="py-16 sm:py-24 px-6 sm:px-10 max-w-[1440px] mx-auto"
+      >
         <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <span className="font-mono-code text-[11px] uppercase tracking-[0.24em] text-[#9DB4D0]">
-              02 · Curated Reading
+            <span className="font-mono-code text-xs tracking-[0.18em] text-[#C93322]">
+              02. Curated Reading
             </span>
-            <h2 className="font-sans-ui font-extrabold text-3xl sm:text-5xl tracking-tight text-[#F5F2EB]">
+            <h2 className="font-sans-ui font-extrabold text-3xl sm:text-5xl tracking-tight text-[#0D2444]">
               Four Perspectives
             </h2>
           </div>
           <button
             type="button"
             onClick={() => scrollTo('all-dispatches')}
-            className="editorial-link gap-2 font-mono-code text-xs uppercase tracking-widest text-[#F5F2EB]/75 hover:text-[#FF4D2E] cursor-pointer"
+            className="editorial-link gap-2 font-mono-code text-xs text-[#0D2444]/80 hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Jump to Complete Index ({posts.length})</span>
             <ArrowDown className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {curated.featureDispatches.map((item, idx) => (
             <button
               key={item.post.id}
               type="button"
               onClick={() => onOpenPost(item.post)}
-              className="group text-left p-6 bg-[#0B0D14] border border-[#F5F2EB]/12 hover:border-[#FF4D2E]/65 transition-all duration-300 flex flex-col justify-between gap-6 cursor-pointer"
+              className="group text-left p-5 bg-[#EFECE3] border border-[#0D2444]/15 hover:border-[#C93322] transition-colors duration-200 flex flex-col justify-between gap-6 cursor-pointer"
             >
               <div className="space-y-4">
-                <div className="flex items-center justify-between font-mono-code text-[11px] uppercase tracking-wider text-[#9DB4D0]">
+                <div className="flex items-center justify-between font-mono-code text-xs text-[#0D4682]">
                   <span>0{idx + 1} · {item.tag}</span>
-                  <ArrowUpRight className="w-4 h-4 text-[#FF4D2E] opacity-55 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                  <ArrowUpRight className="w-4 h-4 text-[#C93322] opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                 </div>
 
-                <DispatchHorizonMotif
-                  variant={item.variant}
-                  className="text-[#F5F2EB]/65 group-hover:text-[#9DB4D0] transition-colors"
-                />
+                <div className="p-2 bg-[#F7F3EB] border border-[#0D2444]/10">
+                  <DispatchHorizonMotif
+                    variant={item.variant}
+                    printMode={printMode}
+                    syncPulse={syncPulse}
+                  />
+                </div>
 
-                <h3 className="font-display italic text-2xl sm:text-3xl leading-[1.08] text-[#F5F2EB] group-hover:text-[#FF4D2E] transition-colors">
+                <h3 className="font-display italic text-2xl sm:text-3xl leading-[1.08] text-[#0D2444] group-hover:text-[#C93322] transition-colors">
                   {item.post.title}
                 </h3>
 
-                <p className="font-sans-ui text-sm text-[#F5F2EB]/68 line-clamp-3 leading-relaxed">
+                <p className="font-sans-ui text-sm text-[#0D2444]/72 line-clamp-3 leading-relaxed">
                   {item.post.excerpt}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-[#F5F2EB]/10 flex items-center justify-between font-mono-code text-[11px] text-[#9DB4D0]/75 tabular-nums">
+              <div className="pt-4 border-t border-[#0D2444]/12 flex items-center justify-between font-mono-code text-xs text-[#0D2444]/65 tabular-nums">
                 <span>{item.post.displayDate}</span>
                 <span>{item.post.readingTimeMinutes} min read</span>
               </div>
@@ -420,46 +494,46 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* COMPLETE INDEX: ALL 66 POSTS DIRECTLY RENDERED & GROUPED BY YEAR */}
+      {/* COMPLETE INDEX: ALL POSTS GROUPED BY YEAR */}
       <section
         id="all-dispatches"
-        className="py-16 sm:py-24 px-5 sm:px-10 max-w-[1440px] mx-auto border-t border-[#F5F2EB]/12"
+        className="py-16 sm:py-24 px-6 sm:px-10 max-w-[1440px] mx-auto border-t border-[#0D2444]/15"
       >
         <div className="space-y-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end border-b border-[#F5F2EB]/15 pb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end border-b border-[#0D2444]/15 pb-8">
             <div className="lg:col-span-6 space-y-2">
-              <span className="font-mono-code text-[11px] uppercase tracking-[0.24em] text-[#FF4D2E]">
-                03 · Complete Index
+              <span className="font-mono-code text-xs tracking-[0.18em] text-[#C93322]">
+                03. Complete Index
               </span>
-              <h2 className="font-sans-ui font-extrabold text-3xl sm:text-5xl tracking-tight text-[#F5F2EB]">
+              <h2 className="font-sans-ui font-extrabold text-3xl sm:text-5xl tracking-tight text-[#0D2444]">
                 All {posts.length} Essays
               </h2>
             </div>
 
             <div className="lg:col-span-6 space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#F5F2EB]/25 pb-2">
-                <Search className="w-4 h-4 text-[#9DB4D0] shrink-0" />
+              <div className="flex items-center gap-2 border-b border-[#0D2444]/25 pb-2">
+                <Search className="w-4 h-4 text-[#0D4682] shrink-0" />
                 <input
                   type="search"
                   value={inlineQuery}
                   onChange={(e) => setInlineQuery(e.target.value)}
                   placeholder="Search essays by film, city, Tamil script, or code..."
                   aria-label="Filter essays"
-                  className="w-full bg-transparent text-sm text-[#F5F2EB] placeholder:text-[#F5F2EB]/40 focus:outline-none"
+                  className="w-full bg-transparent text-sm text-[#0D2444] placeholder:text-[#0D2444]/45 focus:outline-none"
                 />
                 {inlineQuery && (
                   <button
                     type="button"
                     onClick={() => setInlineQuery('')}
                     aria-label="Clear filter"
-                    className="text-[#F5F2EB]/55 hover:text-[#F5F2EB] cursor-pointer"
+                    className="text-[#0D2444]/60 hover:text-[#C93322] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-code text-xs uppercase tracking-widest">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-code text-xs">
                 {SHELF_FILTERS.map((shelf) => {
                   const active = selectedShelf === shelf.id;
                   const count =
@@ -471,10 +545,10 @@ export function LandingPage({
                       key={shelf.id}
                       type="button"
                       onClick={() => setSelectedShelf(shelf.id)}
-                      className={`cursor-pointer pb-0.5 tabular-nums transition-colors ${
+                      className={`cursor-pointer pb-0.5 tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'text-[#FF4D2E] border-b border-[#FF4D2E] font-medium'
-                          : 'text-[#F5F2EB]/55 hover:text-[#9DB4D0]'
+                          ? 'text-[#C93322] border-b-2 border-[#C93322] font-bold'
+                          : 'text-[#0D2444]/65 hover:text-[#0D4682]'
                       }`}
                     >
                       {shelf.label} ({count})
@@ -487,7 +561,7 @@ export function LandingPage({
 
           {postsByYear.length === 0 ? (
             <div className="py-16 text-center space-y-4">
-              <p className="font-display italic text-3xl text-[#F5F2EB]/75">
+              <p className="font-display italic text-3xl text-[#0D2444]/75">
                 No essays matched your filter.
               </p>
               <button
@@ -496,7 +570,7 @@ export function LandingPage({
                   setSelectedShelf('All');
                   setInlineQuery('');
                 }}
-                className="editorial-link font-mono-code text-xs uppercase tracking-widest text-[#FF4D2E] cursor-pointer"
+                className="editorial-link font-mono-code text-xs text-[#C93322] cursor-pointer"
               >
                 Show All {posts.length} Essays
               </button>
@@ -505,43 +579,43 @@ export function LandingPage({
             <div className="space-y-14">
               {postsByYear.map(([year, yearPosts]) => (
                 <div key={year} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  <div className="lg:col-span-3 lg:sticky lg:top-20 space-y-1 pb-2 lg:pb-0">
-                    <div className="font-display italic text-5xl sm:text-6xl text-[#FF4D2E] tabular-nums leading-none">
+                  <div className="lg:col-span-3 lg:sticky lg:top-24 space-y-1 pb-2 lg:pb-0">
+                    <div className="font-display italic text-5xl sm:text-6xl text-[#C93322] tabular-nums leading-none">
                       {year}
                     </div>
-                    <div className="font-mono-code text-[11px] uppercase tracking-[0.2em] text-[#9DB4D0]/75 tabular-nums">
+                    <div className="font-mono-code text-xs text-[#0D4682] tabular-nums">
                       {yearPosts.length} {yearPosts.length === 1 ? 'Essay' : 'Essays'}
                     </div>
                   </div>
 
-                  <div className="lg:col-span-9 border-t border-[#F5F2EB]/15">
+                  <div className="lg:col-span-9 border-t border-[#0D2444]/15">
                     {yearPosts.map((post) => (
                       <button
                         key={post.id}
                         type="button"
                         onClick={() => onOpenPost(post)}
-                        className="group w-full text-left py-4 sm:py-5 border-b border-[#F5F2EB]/12 grid grid-cols-12 gap-4 items-baseline hover:bg-[#0B0D14] hover:px-3 transition-all duration-200 cursor-pointer"
+                        className="group w-full text-left py-4 sm:py-5 border-b border-[#0D2444]/12 grid grid-cols-12 gap-4 items-baseline hover:bg-[#EFECE3] hover:px-3 transition-all duration-200 cursor-pointer"
                       >
                         <div className="col-span-12 sm:col-span-7 space-y-1 min-w-0">
-                          <h3 className="font-sans-ui font-semibold text-lg sm:text-xl tracking-tight text-[#F5F2EB] group-hover:text-[#FF4D2E] transition-colors">
+                          <h3 className="font-sans-ui font-semibold text-lg sm:text-xl tracking-tight text-[#0D2444] group-hover:text-[#C93322] transition-colors">
                             {post.title}
                           </h3>
-                          <p className="font-sans-ui text-sm text-[#F5F2EB]/60 line-clamp-1">
+                          <p className="font-sans-ui text-sm text-[#0D2444]/65 line-clamp-1">
                             {post.excerpt}
                           </p>
                         </div>
 
-                        <span className="hidden sm:block sm:col-span-2 font-mono-code text-[11px] uppercase tracking-wider text-[#9DB4D0]/85 truncate">
+                        <span className="hidden sm:block sm:col-span-2 font-mono-code text-xs text-[#0D4682] truncate">
                           {post.shelf.split(' ')[0]}
                         </span>
 
-                        <span className="col-span-8 sm:col-span-2 font-mono-code text-[11px] text-[#F5F2EB]/55 tabular-nums">
+                        <span className="col-span-8 sm:col-span-2 font-mono-code text-xs text-[#0D2444]/60 tabular-nums">
                           {post.date}
                         </span>
 
-                        <span className="col-span-4 sm:col-span-1 flex justify-end items-center gap-1.5 font-mono-code text-[11px] text-[#F5F2EB]/55 tabular-nums">
+                        <span className="col-span-4 sm:col-span-1 flex justify-end items-center gap-1.5 font-mono-code text-xs text-[#0D2444]/60 tabular-nums">
                           <span>{post.readingTimeMinutes}m</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-[#FF4D2E] opacity-45 group-hover:opacity-100 transition-opacity" />
+                          <ArrowUpRight className="w-3.5 h-3.5 text-[#C93322] opacity-60 group-hover:opacity-100 transition-opacity" />
                         </span>
                       </button>
                     ))}
@@ -553,13 +627,13 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* CLEAN FOOTER -> DEDICATED ARCHIVE LEDGER */}
-      <footer className="py-12 sm:py-16 px-5 sm:px-10 max-w-[1440px] mx-auto border-t border-[#F5F2EB]/15 flex flex-wrap items-center justify-between gap-6">
+      {/* CLEAN COLOPHON FOOTER */}
+      <footer className="py-12 sm:py-16 px-6 sm:px-10 max-w-[1440px] mx-auto border-t border-[#0D2444]/15 flex flex-wrap items-center justify-between gap-6">
         <div className="space-y-1">
-          <p className="font-mono-code text-xs uppercase tracking-[0.24em] text-[#9DB4D0]/75">
+          <p className="font-mono-code text-xs text-[#0D4682]">
             IN TRANSIT · Essays on Cinema, Monsoon &amp; Memory
           </p>
-          <p className="font-display italic text-lg text-[#F5F2EB]/80">
+          <p className="font-display italic text-lg text-[#0D2444]/80">
             {posts.length} markdown essays collected from 2022 to 2026.
           </p>
         </div>
@@ -567,7 +641,7 @@ export function LandingPage({
         <button
           type="button"
           onClick={() => onOpenArchive('All')}
-          className="editorial-link gap-2 font-mono-code text-xs uppercase tracking-widest text-[#FF4D2E] cursor-pointer"
+          className="editorial-link gap-2 font-mono-code text-xs text-[#C93322] hover:text-[#0D2444] cursor-pointer"
         >
           <span>Open Full-Screen Archive Ledger</span>
           <ArrowRight className="w-3.5 h-3.5" />

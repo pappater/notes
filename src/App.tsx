@@ -41,7 +41,7 @@ export default function App() {
     if (prefersReducedMotion) return;
 
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
@@ -131,6 +131,28 @@ export default function App() {
     [pushRoute]
   );
 
+  const scrollToSection = useCallback(
+    (id: string) => {
+      const scroll = () => {
+        const target = document.getElementById(id);
+        if (!target) return;
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(target, { duration: 1.1, offset: -64 });
+        } else {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      if (activeView !== 'home') {
+        handleNavigateView('home');
+        window.setTimeout(scroll, 120);
+      } else {
+        scroll();
+      }
+    },
+    [activeView, handleNavigateView]
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -149,43 +171,64 @@ export default function App() {
   }, [posts, openPostId]);
 
   return (
-    <div className="min-h-dvh w-full relative bg-[#06070B] text-[#F5F2EB] selection:bg-[#FF4D2E] selection:text-[#06070B]">
-      {/* Minimal Floating Top Navigation */}
+    <div className="min-h-dvh w-full relative bg-[#F7F3EB] text-[#0D2444] selection:bg-[#E3C124] selection:text-[#0D2444]">
+      {/* Refined Three-Zone Top Bar */}
       {!openedPost && (
-        <header className="fixed top-0 inset-x-0 z-30 pointer-events-none">
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-10 h-16 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => handleNavigateView('home')}
-              className="pointer-events-auto font-mono-code text-xs uppercase tracking-[0.26em] text-[#F5F2EB]/90 hover:text-[#FF4D2E] transition-colors cursor-pointer"
+        <header className="fixed top-0 inset-x-0 z-30 bg-[#F7F3EB]/92 backdrop-blur-md border-b border-[#0D2444]/12">
+          <div className="max-w-[1440px] mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-8">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigateView('home');
+              }}
+              className="font-sans-ui font-extrabold text-base tracking-tight text-[#0D2444] hover:text-[#C93322] transition-colors whitespace-nowrap shrink-0"
             >
               IN TRANSIT
-            </button>
+            </a>
 
-            <nav
-              aria-label="Primary view switch"
-              className="pointer-events-auto flex items-center gap-6 px-4 py-1.5 bg-[#06070B]/92 border border-[#F5F2EB]/15 font-mono-code text-xs uppercase tracking-widest"
-            >
+            <nav aria-label="Primary sections" className="hidden md:flex items-center gap-7 text-sm font-medium text-[#0D2444]/72">
+              <button
+                type="button"
+                onClick={() => scrollToSection('featured-spotlight')}
+                className="hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Spotlight
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('four-perspectives')}
+                className="hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Perspectives
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('all-dispatches')}
+                className="hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Essays
+              </button>
               <button
                 type="button"
                 onClick={() => handleNavigateView('home')}
-                className={`cursor-pointer whitespace-nowrap transition-colors ${
-                  activeView === 'home' ? 'text-[#FF4D2E] font-medium' : 'text-[#F5F2EB]/60 hover:text-[#9DB4D0]'
+                className={`hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeView === 'home' ? 'text-[#0D2444] font-semibold' : ''
                 }`}
               >
-                Dispatches
+                Journal
               </button>
+            </nav>
 
+            <div className="flex items-center shrink-0">
               <button
                 type="button"
                 onClick={() => handleNavigateView('archive', 'All')}
-                className={`cursor-pointer whitespace-nowrap tabular-nums transition-colors ${
-                  activeView === 'archive' ? 'text-[#FF4D2E] font-medium' : 'text-[#F5F2EB]/60 hover:text-[#9DB4D0]'
-                }`}
+                className="px-4 py-2 text-xs font-mono-code font-bold tracking-wide bg-[#0D2444] text-[#F7F3EB] hover:bg-[#C93322] transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
               >
                 Index ({posts.length})
               </button>
-            </nav>
+            </div>
           </div>
         </header>
       )}
@@ -217,15 +260,7 @@ export default function App() {
               posts={posts}
               onOpenPost={handleOpenPost}
               onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
-              onScrollToSection={(id) => {
-                const target = document.getElementById(id);
-                if (!target) return;
-                if (lenisRef.current) {
-                  lenisRef.current.scrollTo(target, { duration: 1.2 });
-                } else {
-                  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              }}
+              onScrollToSection={scrollToSection}
             />
           )}
         </AnimatePresence>
