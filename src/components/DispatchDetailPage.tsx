@@ -16,6 +16,7 @@ interface DispatchDetailPageProps {
 }
 
 type FontPair = 'editorial' | 'sans';
+type BilingualView = 'parallel' | 'ta' | 'en';
 
 function slugifyNodeText(children: ReactNode): string {
   const text = Array.isArray(children)
@@ -32,6 +33,102 @@ function slugifyNodeText(children: ReactNode): string {
   );
 }
 
+function MarkdownProseBlock({
+  markdown,
+  bodyFontClass,
+}: {
+  markdown: string;
+  bodyFontClass: string;
+}) {
+  return (
+    <div className={`editorial-prose space-y-6 text-[#0A0C08]/92 ${bodyFontClass}`}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h1: ({ children }) => (
+            <h2
+              id={slugifyNodeText(children)}
+              className="font-sans-ui font-black uppercase tracking-[-0.04em] text-2xl sm:text-4xl leading-[0.96] pt-4 pb-2 scroll-mt-20 text-[#0A0C08]"
+            >
+              {children}
+            </h2>
+          ),
+          h2: ({ children }) => (
+            <h2
+              id={slugifyNodeText(children)}
+              className="font-sans-ui font-black tracking-[-0.03em] text-2xl sm:text-3xl leading-[1.06] pt-3 pb-1 scroll-mt-20 text-[#0A0C08]"
+            >
+              {children}
+            </h2>
+          ),
+          h3: ({ children }) => (
+            <h3
+              id={slugifyNodeText(children)}
+              className="font-sans-ui font-black tracking-[-0.025em] text-xl sm:text-2xl pt-4 scroll-mt-20 text-[#0A0C08]"
+            >
+              {children}
+            </h3>
+          ),
+          p: ({ children }) => <p className="leading-[inherit]">{children}</p>,
+          a: ({ href, children }) => (
+            <a
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#F21B0D] font-bold underline decoration-[#F21B0D]/45 underline-offset-4 hover:decoration-[#F21B0D] transition-colors"
+            >
+              {children}
+            </a>
+          ),
+          blockquote: ({ children }) => (
+            <blockquote className="my-8 p-5 sm:p-7 border-2 border-[#0A0C08] bg-[#F21B0D] font-display italic font-bold text-xl sm:text-3xl text-[#0A0C08] leading-snug">
+              {children}
+            </blockquote>
+          ),
+          ul: ({ children }) => (
+            <ul className="list-disc pl-6 space-y-2.5 marker:text-[#F21B0D]">{children}</ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="list-decimal pl-6 space-y-2.5 marker:text-[#0A0C08] font-bold tabular-nums">
+              {children}
+            </ol>
+          ),
+          hr: () => <hr className="my-10 border-t-2 border-[#0A0C08]" />,
+          code: ({ className, children, ...props }) => {
+            const isBlock =
+              Boolean(className?.includes('language-')) || String(children).includes('\n');
+            if (isBlock) {
+              return (
+                <code
+                  className={`font-mono-code text-[13px] leading-relaxed ${className || ''}`}
+                  {...props}
+                >
+                  {children}
+                </code>
+              );
+            }
+            return (
+              <code
+                className="font-mono-code text-[0.85em] px-1.5 py-0.5 bg-[#0A0C08]/8 text-[#F21B0D] border border-[#0A0C08]/25"
+                {...props}
+              >
+                {children}
+              </code>
+            );
+          },
+          pre: ({ children }) => (
+            <pre className="my-7 p-4 sm:p-5 overflow-x-auto bg-[#0A0C08] text-[#FFFFFF] border-2 border-[#0A0C08] text-sm">
+              {children}
+            </pre>
+          ),
+        }}
+      >
+        {markdown || '*This markdown file has no body text yet.*'}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
 export function DispatchDetailPage({
   post,
   allPosts,
@@ -41,8 +138,11 @@ export function DispatchDetailPage({
   onSelectPost,
 }: DispatchDetailPageProps) {
   const [fontPair, setFontPair] = useState<FontPair>('editorial');
+  const [bilingualView, setBilingualView] = useState<BilingualView>('parallel');
   const [copied, setCopied] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  const hasBilingualScenes = Boolean(post.bilingualScenes && post.bilingualScenes.length > 0);
 
   const { indexNum, prevPost, nextPost } = useMemo(() => {
     const idx = allPosts.findIndex((p) => p.id === post.id);
@@ -56,6 +156,7 @@ export function DispatchDetailPage({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setScrollProgress(0);
+    setBilingualView('parallel');
   }, [post.id]);
 
   useEffect(() => {
@@ -103,7 +204,14 @@ export function DispatchDetailPage({
   const bodyFontClass =
     fontPair === 'sans'
       ? 'font-sans-ui text-[17px] sm:text-[18px] leading-[1.72]'
-      : 'font-display text-[19px] sm:text-[21px] leading-[1.76]';
+      : 'font-display text-[19px] sm:text-[21px] leading-[1.78]';
+
+  const singleColumnContent = useMemo(() => {
+    if (!hasBilingualScenes) return post.content;
+    if (bilingualView === 'ta' && post.tamilContent) return post.tamilContent;
+    if (bilingualView === 'en' && post.englishContent) return post.englishContent;
+    return post.content;
+  }, [hasBilingualScenes, bilingualView, post]);
 
   return (
     <motion.div
@@ -141,6 +249,39 @@ export function DispatchDetailPage({
           </div>
 
           <div className="flex items-center gap-4 shrink-0 tabular-nums">
+            {hasBilingualScenes && (
+              <div
+                className="hidden md:inline-flex border border-[#0A0C08] font-mono-code text-[11px]"
+                role="tablist"
+                aria-label="Translation layout"
+              >
+                {(
+                  [
+                    { id: 'parallel', label: 'Tamil ⇄ English' },
+                    { id: 'ta', label: 'தமிழ்' },
+                    { id: 'en', label: 'English' },
+                  ] as const
+                ).map((tab, idx) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={bilingualView === tab.id}
+                    onClick={() => setBilingualView(tab.id)}
+                    className={`px-2.5 py-1 uppercase font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                      idx > 0 ? 'border-l border-[#0A0C08]' : ''
+                    } ${
+                      bilingualView === tab.id
+                        ? 'bg-[#0A0C08] text-[#FFFFFF]'
+                        : 'bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08]/8'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <span className="text-[#0A0C08]">
               {String(indexNum).padStart(2, '0')} / {String(allPosts.length).padStart(2, '0')}
             </span>
@@ -175,9 +316,14 @@ export function DispatchDetailPage({
                 className="font-sans-ui font-black text-6xl sm:text-8xl leading-none tabular-nums select-none"
                 style={{ color: 'transparent', WebkitTextStroke: '2px #0A0C08' }}
               >
-                {String(indexNum).padStart(2, '0')}
+                {post.episode ? `E${String(post.episode).padStart(2, '0')}` : String(indexNum).padStart(2, '0')}
               </span>
               <div className="flex flex-wrap items-center gap-3 font-mono-code text-xs font-bold uppercase text-[#0A0C08] tabular-nums">
+                {post.series && (
+                  <span className="bg-[#0A0C08] text-[#FFFFFF] px-2.5 py-1">
+                    Series · {post.series}
+                  </span>
+                )}
                 <span className="bg-[#0A0C08] text-[#F21B0D] px-2.5 py-1">{post.shelf}</span>
                 <span>{post.displayDate}</span>
                 <span aria-hidden="true">·</span>
@@ -188,7 +334,7 @@ export function DispatchDetailPage({
             </div>
 
             <h1
-              className={`${titleClass} text-[clamp(3rem,7.8vw,6.8rem)] leading-[0.86] text-balance-head text-[#0A0C08]`}
+              className={`${titleClass} text-[clamp(2.6rem,6.6vw,5.8rem)] leading-[0.88] text-balance-head text-[#0A0C08]`}
             >
               {post.title}
             </h1>
@@ -198,7 +344,7 @@ export function DispatchDetailPage({
             </p>
           </div>
 
-          {/* Vertical Rotated Shelf Spine + Downward Arrow Shaft */}
+          {/* Vertical Rotated Date Spine + Downward Arrow Shaft */}
           <div className="hidden lg:flex lg:col-span-2 flex-col items-end justify-between h-full min-h-[210px]">
             <span
               className="font-sans-ui font-black uppercase text-xl tracking-[-0.02em] text-[#0A0C08] select-none"
@@ -216,169 +362,223 @@ export function DispatchDetailPage({
         </div>
       </header>
 
-      {/* READING SPREAD ON CRISP WHITE SWISS GRID */}
-      <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-8 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] pb-8 lg:pb-0 lg:pr-8">
-          <div className="border-2 border-[#0A0C08] bg-[#FFFFFF]">
-            <div className="border-b-2 border-[#0A0C08] px-3 py-2 flex items-center justify-between font-mono-code text-[11px] font-bold bg-[#0A0C08] text-[#FFFFFF]">
-              <span>UNFILTERED INK NOTE</span>
-              <span className="tabular-nums">#{String(indexNum).padStart(2, '0')}</span>
-            </div>
-            <div className="p-3 bg-[#FFFFFF]">
-              <PostInkSketchArtwork post={post} />
-            </div>
-          </div>
-
-          <dl className="divide-y-2 divide-[#0A0C08]/15 border-y-2 border-[#0A0C08] font-mono-code text-xs font-bold">
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#0A0C08]/60 uppercase">Published</dt>
-              <dd className="tabular-nums text-right">{post.displayDate}</dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#0A0C08]/60 uppercase">Collection</dt>
-              <dd className="text-right text-[#F21B0D]">{post.shelf}</dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#0A0C08]/60 uppercase">Reading Time</dt>
-              <dd className="tabular-nums text-right">{post.readingTimeMinutes} minutes</dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#0A0C08]/60 uppercase">Word Count</dt>
-              <dd className="tabular-nums text-right">{post.wordCount.toLocaleString()}</dd>
-            </div>
-          </dl>
-
-          {post.headings.length > 0 && (
-            <div className="space-y-3 pt-1">
-              <p className="font-sans-ui font-black uppercase text-sm tracking-tight text-[#0A0C08]">
-                In This Dispatch
+      {/* BILINGUAL TRANSLATION BAR (VISIBLE ON ALL SCREENS FOR SERIES / BILINGUAL ESSAYS) */}
+      {hasBilingualScenes && (
+        <div className="w-full bg-[#0A0C08] text-[#FFFFFF] border-b-2 border-[#0A0C08]">
+          <div className="max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
+                Bilingual Scene-by-Scene Edition · {post.bilingualScenes!.length} Scenes
               </p>
-              <nav aria-label="Essay sections" className="space-y-2 text-xs font-mono-code font-bold">
-                {post.headings.slice(0, 10).map((h) => (
-                  <a
-                    key={h.id}
-                    href={`#${h.id}`}
-                    className={`block hover:text-[#F21B0D] transition-colors text-[#0A0C08]/75 ${
-                      h.level === 2 ? 'pl-3' : h.level === 3 ? 'pl-6' : ''
-                    }`}
-                  >
-                    {h.text}
-                  </a>
-                ))}
-              </nav>
+              <p className="font-sans-ui text-xs sm:text-sm text-[#FFFFFF]/80">
+                Read Pure Tamil and English translation side-by-side scene by scene, or switch to a single language.
+              </p>
             </div>
-          )}
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 font-mono-code text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
-              className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase"
-            >
-              Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase"
-            >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Share'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 font-mono-code text-xs font-bold">
+              {(
+                [
+                  { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
+                  { id: 'ta', label: 'தமிழ் மட்டும்' },
+                  { id: 'en', label: 'English Only' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setBilingualView(tab.id)}
+                  className={`px-3.5 py-2 uppercase cursor-pointer whitespace-nowrap transition-colors ${
+                    bilingualView === tab.id
+                      ? 'bg-[#F21B0D] text-[#0A0C08]'
+                      : 'border border-[#FFFFFF]/35 text-[#FFFFFF] hover:border-[#FFFFFF]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </aside>
+        </div>
+      )}
 
-        <article className="lg:col-span-8">
-          <div className={`editorial-prose max-w-prose space-y-6 text-[#0A0C08]/92 ${bodyFontClass}`}>
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                h1: ({ children }) => (
-                  <h2
-                    id={slugifyNodeText(children)}
-                    className="font-sans-ui font-black uppercase tracking-[-0.04em] text-3xl sm:text-5xl leading-[0.94] pt-8 pb-2 scroll-mt-20 text-[#0A0C08]"
+      {/* READING SPREAD */}
+      {hasBilingualScenes && bilingualView === 'parallel' ? (
+        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-10 sm:py-14 space-y-12">
+          {/* Compact Top Spread Metadata + Ink Note */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b-2 border-[#0A0C08] pb-10">
+            <div className="lg:col-span-4 border-2 border-[#0A0C08] bg-[#FFFFFF]">
+              <div className="border-b-2 border-[#0A0C08] px-3 py-2 flex items-center justify-between font-mono-code text-[11px] font-bold bg-[#0A0C08] text-[#FFFFFF]">
+                <span>UNFILTERED INK NOTE</span>
+                <span className="tabular-nums">
+                  {post.episode ? `EPISODE ${String(post.episode).padStart(2, '0')}` : `#${String(indexNum).padStart(2, '0')}`}
+                </span>
+              </div>
+              <div className="p-3 bg-[#FFFFFF]">
+                <PostInkSketchArtwork post={post} />
+              </div>
+            </div>
+
+            <div className="lg:col-span-8 space-y-6">
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y-2 border-[#0A0C08] py-4 font-mono-code text-xs font-bold">
+                <div>
+                  <dt className="text-[#0A0C08]/55 uppercase">Series</dt>
+                  <dd className="mt-1 text-[#0A0C08]">{post.series || 'Standalone'}</dd>
+                </div>
+                <div>
+                  <dt className="text-[#0A0C08]/55 uppercase">Published</dt>
+                  <dd className="mt-1 tabular-nums">{post.displayDate}</dd>
+                </div>
+                <div>
+                  <dt className="text-[#0A0C08]/55 uppercase">Scenes</dt>
+                  <dd className="mt-1 tabular-nums text-[#F21B0D]">{post.bilingualScenes!.length} Scenes</dd>
+                </div>
+                <div>
+                  <dt className="text-[#0A0C08]/55 uppercase">Reading Time</dt>
+                  <dd className="mt-1 tabular-nums">{post.readingTimeMinutes} min</dd>
+                </div>
+              </dl>
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
+                    className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase"
                   >
-                    {children}
-                  </h2>
-                ),
-                h2: ({ children }) => (
-                  <h2
-                    id={slugifyNodeText(children)}
-                    className="font-sans-ui font-black uppercase tracking-[-0.035em] text-2xl sm:text-4xl leading-[0.96] pt-8 pb-1 scroll-mt-20 text-[#0A0C08]"
+                    Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase"
                   >
-                    {children}
-                  </h2>
-                ),
-                h3: ({ children }) => (
-                  <h3
-                    id={slugifyNodeText(children)}
-                    className="font-sans-ui font-black tracking-[-0.025em] text-xl sm:text-2xl pt-6 scroll-mt-20 text-[#0A0C08]"
-                  >
-                    {children}
-                  </h3>
-                ),
-                p: ({ children }) => <p className="leading-[inherit]">{children}</p>,
-                a: ({ href, children }) => (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#F21B0D] font-bold underline decoration-[#F21B0D]/45 underline-offset-4 hover:decoration-[#F21B0D] transition-colors"
-                  >
-                    {children}
-                  </a>
-                ),
-                blockquote: ({ children }) => (
-                  <blockquote className="my-10 p-6 sm:p-8 border-2 border-[#0A0C08] bg-[#F21B0D] font-display italic font-bold text-2xl sm:text-4xl text-[#0A0C08] leading-snug">
-                    {children}
-                  </blockquote>
-                ),
-                ul: ({ children }) => (
-                  <ul className="list-disc pl-6 space-y-2.5 marker:text-[#F21B0D]">
-                    {children}
-                  </ul>
-                ),
-                ol: ({ children }) => (
-                  <ol className="list-decimal pl-6 space-y-2.5 marker:text-[#0A0C08] font-bold tabular-nums">
-                    {children}
-                  </ol>
-                ),
-                hr: () => <hr className="my-12 border-t-2 border-[#0A0C08]" />,
-                code: ({ className, children, ...props }) => {
-                  const isBlock =
-                    Boolean(className?.includes('language-')) || String(children).includes('\n');
-                  if (isBlock) {
-                    return (
-                      <code
-                        className={`font-mono-code text-[13px] leading-relaxed ${className || ''}`}
-                        {...props}
-                      >
-                        {children}
-                      </code>
-                    );
-                  }
-                  return (
-                    <code
-                      className="font-mono-code text-[0.85em] px-1.5 py-0.5 bg-[#0A0C08]/8 text-[#F21B0D] border border-[#0A0C08]/25"
-                      {...props}
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copied ? 'Copied' : 'Share'}</span>
+                  </button>
+                </div>
+
+                <div className="font-mono-code text-xs font-bold uppercase text-[#0A0C08]/70">
+                  Left Column: தூய தமிழ் &nbsp;·&nbsp; Right Column: English Translation
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Synchronized Scene-by-Scene Parallel Tamil / English Rows */}
+          <div className="divide-y-2 divide-[#0A0C08]">
+            {post.bilingualScenes!.map((scene, sIdx) => (
+              <section
+                key={`scene-${sIdx}`}
+                className="py-10 first:pt-2 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
+              >
+                {/* Left Column: Pure Tamil */}
+                <div className="lg:col-span-6 lg:pr-8 lg:border-r-2 lg:border-[#0A0C08]/20 space-y-4">
+                  <div className="flex items-center justify-between font-mono-code text-[11px] font-bold uppercase text-[#F21B0D] border-b border-[#0A0C08]/15 pb-2">
+                    <span>காட்சி {String(sIdx + 1).padStart(2, '0')} · தூய தமிழ்</span>
+                    <span className="text-[#0A0C08]/50">TAMIL ORIGINAL</span>
+                  </div>
+                  <MarkdownProseBlock markdown={scene.ta} bodyFontClass={bodyFontClass} />
+                </div>
+
+                {/* Right Column: English Translation */}
+                <div className="lg:col-span-6 space-y-4">
+                  <div className="flex items-center justify-between font-mono-code text-[11px] font-bold uppercase text-[#0A0C08] border-b border-[#0A0C08]/15 pb-2">
+                    <span>SCENE {String(sIdx + 1).padStart(2, '0')} · ENGLISH</span>
+                    <span className="text-[#0A0C08]/50">TRANSLATION</span>
+                  </div>
+                  <MarkdownProseBlock markdown={scene.en} bodyFontClass={bodyFontClass} />
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-8 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] pb-8 lg:pb-0 lg:pr-8">
+            <div className="border-2 border-[#0A0C08] bg-[#FFFFFF]">
+              <div className="border-b-2 border-[#0A0C08] px-3 py-2 flex items-center justify-between font-mono-code text-[11px] font-bold bg-[#0A0C08] text-[#FFFFFF]">
+                <span>UNFILTERED INK NOTE</span>
+                <span className="tabular-nums">#{String(indexNum).padStart(2, '0')}</span>
+              </div>
+              <div className="p-3 bg-[#FFFFFF]">
+                <PostInkSketchArtwork post={post} />
+              </div>
+            </div>
+
+            <dl className="divide-y-2 divide-[#0A0C08]/15 border-y-2 border-[#0A0C08] font-mono-code text-xs font-bold">
+              {post.series && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#0A0C08]/60 uppercase">Series</dt>
+                  <dd className="text-right text-[#0A0C08]">{post.series}</dd>
+                </div>
+              )}
+              <div className="py-2.5 flex justify-between gap-4">
+                <dt className="text-[#0A0C08]/60 uppercase">Published</dt>
+                <dd className="tabular-nums text-right">{post.displayDate}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between gap-4">
+                <dt className="text-[#0A0C08]/60 uppercase">Collection</dt>
+                <dd className="text-right text-[#F21B0D]">{post.shelf}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between gap-4">
+                <dt className="text-[#0A0C08]/60 uppercase">Reading Time</dt>
+                <dd className="tabular-nums text-right">{post.readingTimeMinutes} minutes</dd>
+              </div>
+              <div className="py-2.5 flex justify-between gap-4">
+                <dt className="text-[#0A0C08]/60 uppercase">Word Count</dt>
+                <dd className="tabular-nums text-right">{post.wordCount.toLocaleString()}</dd>
+              </div>
+            </dl>
+
+            {post.headings.length > 0 && (
+              <div className="space-y-3 pt-1">
+                <p className="font-sans-ui font-black uppercase text-sm tracking-tight text-[#0A0C08]">
+                  In This Dispatch
+                </p>
+                <nav aria-label="Essay sections" className="space-y-2 text-xs font-mono-code font-bold">
+                  {post.headings.slice(0, 12).map((h) => (
+                    <a
+                      key={h.id}
+                      href={`#${h.id}`}
+                      className={`block hover:text-[#F21B0D] transition-colors text-[#0A0C08]/75 ${
+                        h.level === 2 ? 'pl-3' : h.level === 3 ? 'pl-6' : ''
+                      }`}
                     >
-                      {children}
-                    </code>
-                  );
-                },
-                pre: ({ children }) => (
-                  <pre className="my-7 p-4 sm:p-5 overflow-x-auto bg-[#0A0C08] text-[#FFFFFF] border-2 border-[#0A0C08] text-sm">
-                    {children}
-                  </pre>
-                ),
-              }}
-            >
-              {post.content || '*This markdown file has no body text yet.*'}
-            </ReactMarkdown>
-          </div>
-        </article>
-      </div>
+                      {h.text}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 font-mono-code text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
+                className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase"
+              >
+                Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Copied' : 'Share'}</span>
+              </button>
+            </div>
+          </aside>
+
+          <article className="lg:col-span-8">
+            <div className="max-w-prose">
+              <MarkdownProseBlock markdown={singleColumnContent} bodyFontClass={bodyFontClass} />
+            </div>
+          </article>
+        </div>
+      )}
 
       {/* PREV / NEXT MONUMENTAL CONTINUATION BAND */}
       <section className="w-full bg-[#0A0C08] text-[#FFFFFF] border-t-2 border-[#0A0C08]">

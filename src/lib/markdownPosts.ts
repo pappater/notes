@@ -132,6 +132,41 @@ function cleanJekyllMarkdown(body: string): string {
   return cleaned.trim();
 }
 
+function extractBilingualScenes(markdown: string): {
+  scenes: { ta: string; en: string }[];
+  tamilContent?: string;
+  englishContent?: string;
+  strippedMarkdown: string;
+} {
+  const sceneRegex = /<!--\s*SCENE:TA\s*-->([\s\S]*?)<!--\s*SCENE:EN\s*-->([\s\S]*?)<!--\s*\/SCENE\s*-->/g;
+  const scenes: { ta: string; en: string }[] = [];
+  let match: RegExpExecArray | null;
+
+  while ((match = sceneRegex.exec(markdown)) !== null) {
+    const ta = match[1].trim();
+    const en = match[2].trim();
+    if (ta || en) {
+      scenes.push({ ta, en });
+    }
+  }
+
+  const strippedMarkdown = markdown
+    .replace(/<!--\s*\/?SCENE(?::(?:TA|EN))?\s*-->/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  if (scenes.length === 0) {
+    return { scenes: [], strippedMarkdown };
+  }
+
+  return {
+    scenes,
+    tamilContent: scenes.map((s) => s.ta).filter(Boolean).join('\n\n---\n\n'),
+    englishContent: scenes.map((s) => s.en).filter(Boolean).join('\n\n---\n\n'),
+    strippedMarkdown,
+  };
+}
+
 function detectLanguage(text: string): 'en' | 'ta' | 'mixed' {
   const tamilMatches = text.match(/[\u0B80-\u0BFF]/g) || [];
   const latinMatches = text.match(/[A-Za-z]/g) || [];
@@ -203,6 +238,7 @@ function extractHeadings(markdown: string): EssayHeading[] {
 
 function buildExcerpt(markdown: string, title: string): string {
   const plain = markdown
+    .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`]*`/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -261,7 +297,10 @@ export function parseMarkdownPost(
   const normalizedPath = repoPath.replace(/^\/+/, '');
   const filename = normalizedPath.split('/').pop() || normalizedPath;
   const { hasFrontmatter, data, body } = parseFrontmatter(rawMarkdown);
-  const cleanedBody = cleanJekyllMarkdown(body);
+  const rawCleanedBody = cleanJekyllMarkdown(body);
+  const { scenes, tamilContent, englishContent, strippedMarkdown } =
+    extractBilingualScenes(rawCleanedBody);
+  const cleanedBody = strippedMarkdown;
 
   let title = data.title?.trim() || '';
   if (!title) {
@@ -293,13 +332,18 @@ export function parseMarkdownPost(
   const readingTimeMinutes = Math.max(1, Math.round(wordCount / 210));
 
   const headings = extractHeadings(cleanedBody);
-  const excerpt = buildExcerpt(cleanedBody, title);
+  const excerptSource = englishContent || cleanedBody;
+  const excerpt = buildExcerpt(excerptSource, title);
   const encodedPath = encodeRepoPath(normalizedPath);
   const repoLoc = detectRepoLocation();
 
   const sourceUrl = repoLoc.isGitHubPages
     ? `https://github.com/${repoLoc.owner}/${repoLoc.repo}/blob/${repoLoc.branch}/${encodedPath}`
     : '';
+
+  const series = data.series?.trim() || undefined;
+  const parsedEpisode = data.episode ? Number.parseInt(data.episode, 10) : Number.NaN;
+  const episode = Number.isFinite(parsedEpisode) ? parsedEpisode : undefined;
 
   return {
     id: slugifyId(normalizedPath),
@@ -322,6 +366,11 @@ export function parseMarkdownPost(
     hasFrontmatter,
     githubUrl: sourceUrl,
     rawUrl: `/${normalizedPath}`,
+    series,
+    episode,
+    bilingualScenes: scenes.length > 0 ? scenes : undefined,
+    tamilContent,
+    englishContent,
   };
 }
 

@@ -31,6 +31,11 @@ export interface BlogPost {
   hasFrontmatter: boolean;
   githubUrl: string;
   rawUrl: string;
+  series?: string;
+  episode?: number;
+  bilingualScenes?: { ta: string; en: string }[];
+  tamilContent?: string;
+  englishContent?: string;
 }
 
 export interface ArchiveSyncMeta {

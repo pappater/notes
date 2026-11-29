@@ -235,9 +235,13 @@ export function ArchiveLedger({
               {activePost && (
                 <>
                   <div className="bg-[#FFFFFF] border-2 border-[#0A0C08] p-3">
-                    <div className="flex items-center justify-between font-mono-code text-[11px] font-bold pb-2 border-b border-[#0A0C08]/20 text-[#0A0C08]">
-                      <span>{activePost.shelf.toUpperCase()}</span>
-                      <span className="tabular-nums">
+                    <div className="flex items-center justify-between gap-2 font-mono-code text-[11px] font-bold pb-2 border-b border-[#0A0C08]/20 text-[#0A0C08]">
+                      <span className="truncate">
+                        {activePost.series
+                          ? `SERIES · ${activePost.series.toUpperCase()}${activePost.episode ? ` · EP ${String(activePost.episode).padStart(2, '0')}` : ''}`
+                          : activePost.shelf.toUpperCase()}
+                      </span>
+                      <span className="tabular-nums shrink-0">
                         {activePost.date} · {activePost.readingTimeMinutes}M
                       </span>
                     </div>
