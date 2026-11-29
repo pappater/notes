@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { BlogPost } from '../types/blog.ts';
+import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 
 interface DispatchDetailPageProps {
   post: BlogPost;
@@ -233,6 +234,16 @@ export function DispatchDetailPage({
               </nav>
             </div>
           )}
+
+          <div className="border-2 border-[#0B0D08] bg-[#FFFFFF] shadow-[5px_5px_0px_#0B0D08]">
+            <div className="border-b-2 border-[#0B0D08] px-3 py-1.5 flex items-center justify-between font-mono-code text-[10px] font-bold bg-[#C4F800] text-[#0B0D08]">
+              <span>UNFILTERED INK NOTE</span>
+              <span className="tabular-nums">#{String(indexNum).padStart(2, '0')}</span>
+            </div>
+            <div className="p-2 bg-[#FFFFFF]">
+              <PostInkSketchArtwork post={post} />
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2 font-mono-code text-xs">
             <button

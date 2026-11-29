@@ -174,7 +174,11 @@ export default function App() {
     <div className="min-h-dvh w-full relative bg-[#F7F3EB] text-[#0D2444] selection:bg-[#E3C124] selection:text-[#0D2444]">
       {/* Refined Three-Zone Top Bar */}
       {!openedPost && (
-        <header className="fixed top-0 inset-x-0 z-30 bg-[#F7F3EB]/92 backdrop-blur-md border-b border-[#0D2444]/12">
+        <header
+          className={`fixed top-0 inset-x-0 z-30 backdrop-blur-md border-b border-[#0D2444]/12 ${
+            activeView === 'home' ? 'bg-[#FFFFFF]/92' : 'bg-[#F7F3EB]/92'
+          }`}
+        >
           <div className="max-w-[1440px] mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-8">
             <a
               href="/"

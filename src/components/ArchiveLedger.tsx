@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowUpRight, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BlogPost, EssayShelf } from '../types/blog.ts';
+import { PostInkSketchPopup } from './PostInkSketchPopup.tsx';
 
 interface ArchiveLedgerProps {
   posts: BlogPost[];
@@ -27,6 +28,8 @@ export function ArchiveLedger({
   const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>(initialShelf);
   const [selectedYear, setSelectedYear] = useState<number | 'All'>('All');
   const [query, setQuery] = useState('');
+  const [hoveredPost, setHoveredPost] = useState<BlogPost | null>(null);
+  const [hoverCursor, setHoverCursor] = useState<{ x: number; y: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -183,12 +186,34 @@ export function ArchiveLedger({
           </button>
         </div>
       ) : (
-        <div className="pt-2">
+        <div
+          className="pt-2"
+          onMouseLeave={() => {
+            setHoveredPost(null);
+            setHoverCursor(null);
+          }}
+        >
           {filteredPosts.map((post, idx) => (
             <button
               key={post.id}
               type="button"
               onClick={() => onOpenPost(post)}
+              onMouseEnter={(e) => {
+                setHoveredPost(post);
+                setHoverCursor({ x: e.clientX, y: e.clientY });
+              }}
+              onMouseMove={(e) => {
+                setHoverCursor({ x: e.clientX, y: e.clientY });
+              }}
+              onFocus={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setHoveredPost(post);
+                setHoverCursor({ x: r.left + r.width * 0.65, y: r.top + r.height * 0.5 });
+              }}
+              onBlur={() => {
+                setHoveredPost(null);
+                setHoverCursor(null);
+              }}
               className="group w-full text-left py-5 sm:py-6 border-b border-[#0D2444]/12 grid grid-cols-12 gap-4 items-baseline hover:bg-[#EFECE3] hover:px-3 transition-all duration-200 cursor-pointer"
             >
               <span className="col-span-2 sm:col-span-1 font-mono-code text-xs text-[#0D4682]/80 tabular-nums">
@@ -220,6 +245,8 @@ export function ArchiveLedger({
           ))}
         </div>
       )}
+
+      <PostInkSketchPopup post={hoveredPost} cursor={hoverCursor} />
     </motion.div>
   );
 }

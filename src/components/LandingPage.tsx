@@ -1,11 +1,13 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BlogPost, EssayShelf } from '../types/blog.ts';
-import { type MirrorPrintMode, MirrorPrintStage, type SharedRisoMotion } from './MirrorPrintStage.tsx';
-import { DispatchHorizonMotif, TransitSpectrumCanvas } from './StoryMotifs.tsx';
+import { MirrorPrintStage, type SharedRisoMotion } from './MirrorPrintStage.tsx';
+import { PerspectivesPosterSection } from './PerspectivesPosterSection.tsx';
+import { PostInkSketchPopup } from './PostInkSketchPopup.tsx';
+import { SketchbookSpreadSection } from './SketchbookSpreadSection.tsx';
+import { type SpotlightPosterItem, SpotlightPosterSection } from './SpotlightPosterSection.tsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,27 +18,12 @@ interface LandingPageProps {
   onScrollToSection?: (id: string) => void;
 }
 
-interface SpotlightNote {
-  id: string;
-  label: string;
-  quote: string;
-  caption: string;
-  targetPost?: BlogPost;
-}
-
 const SHELF_FILTERS: { id: EssayShelf | 'All'; label: string }[] = [
   { id: 'All', label: 'All' },
   { id: 'Life & Reflections', label: 'Life' },
   { id: 'Travel & Places', label: 'Travel' },
   { id: 'Code & Craft', label: 'Code' },
   { id: 'Tamil', label: 'Tamil' },
-];
-
-const PRINT_MODES: { id: MirrorPrintMode; label: string; inkColor: string }[] = [
-  { id: 'observant', label: 'Observant', inkColor: '#0D4682' },
-  { id: 'misprint', label: 'Misprint', inkColor: '#C93322' },
-  { id: 'reverie', label: 'Reverie', inkColor: '#E3C124' },
-  { id: 'boil', label: 'Ink Boil', inkColor: '#0D2444' },
 ];
 
 function findPostByHints(posts: BlogPost[], hints: string[]): BlogPost | undefined {
@@ -67,8 +54,9 @@ export function LandingPage({
   const [activeNote, setActiveNote] = useState(0);
   const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>('All');
   const [inlineQuery, setInlineQuery] = useState('');
-  const [printMode, setPrintMode] = useState<MirrorPrintMode>('observant');
   const [syncPulse, setSyncPulse] = useState(0);
+  const [hoveredPost, setHoveredPost] = useState<BlogPost | null>(null);
+  const [hoverCursor, setHoverCursor] = useState<{ x: number; y: number } | null>(null);
 
   const triggerSync = () => setSyncPulse((n) => n + 1);
 
@@ -111,7 +99,7 @@ export function LandingPage({
     return { blackWhitePost, muharramPost, uglyPost, needlePost, featureDispatches };
   }, [posts]);
 
-  const spotlights: SpotlightNote[] = useMemo(
+  const spotlights: SpotlightPosterItem[] = useMemo(
     () => [
       {
         id: 'black-white',
@@ -119,6 +107,8 @@ export function LandingPage({
         quote:
           'Nothing can be created or destroyed; it has been in transit for millions of years. For the white is powerless without the black.',
         caption: 'Notes on contrast, quiet patience, and how HTML and CSS keep their plain backing across decades.',
+        stackedWords: ['Contrast', 'Memory', 'Transit'],
+        footerScript: 'வெள்ளையும் கருப்பும் — IN TRANSIT',
         targetPost: curated.blackWhitePost || posts[0],
       },
       {
@@ -127,6 +117,8 @@ export function LandingPage({
         quote:
           'It didn’t feel like pain. It felt like memory refusing to be forgotten—stand for what is right, even if you must stand alone.',
         caption: 'Walking stone alleys at dusk as Muharram processions turn quiet streets into living metaphor.',
+        stackedWords: ['Charminar', 'Alleyway', 'Twilight'],
+        footerScript: 'நினைவுகளின் நகரம் — CHARMINAR',
         targetPost: curated.muharramPost || posts[1],
       },
       {
@@ -135,6 +127,8 @@ export function LandingPage({
         quote:
           'Thousands get high on the white light and dance in the rain until sunrise—only once a year can you witness such an orchestra.',
         caption: 'Rain clouds, spilled coconut oil, Dostoevsky, and watching swarms gather beneath a dim porch bulb.',
+        stackedWords: ['Monsoon', 'Nocturne', 'Swarms'],
+        footerScript: 'மழைக்கால இரவு — MONSOON',
         targetPost: curated.uglyPost || posts[2],
       },
       {
@@ -143,13 +137,13 @@ export function LandingPage({
         quote:
           'The world is a horrible place. But we need to believe it is not so.',
         caption: 'High-contrast silver frames, post-war ghosts, and why sparse sound design cuts deeper than dialogue.',
+        stackedWords: ['Silver', 'Projector', 'Frame'],
+        footerScript: 'நிழலும் ஒளியும் — CINEMA',
         targetPost: curated.needlePost || posts[3],
       },
     ],
     [curated, posts]
   );
-
-  const currentSpotlight = spotlights[activeNote] || spotlights[0];
 
   const filteredPosts = useMemo(() => {
     const q = inlineQuery.trim().toLowerCase();
@@ -220,9 +214,10 @@ export function LandingPage({
 
   return (
     <div ref={containerRef} className="relative z-10 w-full bg-[#F7F3EB] text-[#0D2444]">
-      {/* HERO FOLIO: ASYMMETRIC PRINTMAKER'S SPREAD */}
-      <section className="relative pt-24 pb-12 sm:pb-16 px-6 sm:px-10 max-w-[1440px] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+      {/* HERO FOLIO: CRISP WHITE SEAMLESS PAPER SPREAD */}
+      <div className="w-full bg-[#FFFFFF]">
+        <section className="relative pt-24 pb-12 sm:pb-16 px-6 sm:px-10 max-w-[1440px] mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           {/* Left Column: Gallery Typography & Printmaker's Ink Registration Bar */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-10 py-2">
             <div className="space-y-6">
@@ -265,75 +260,28 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Printmaker's Ink Registration Control + Unboxed Folio Index */}
-            <div className="hero-rise space-y-6">
-              <div className="p-4 bg-[#EFECE3] border border-[#0D2444]/14 space-y-3">
-                <div className="flex items-center justify-between font-mono-code text-xs text-[#0D2444]">
-                  <span className="font-bold">Print Plate State</span>
-                  <span className="text-[#0D2444]/60">Synced across page</span>
-                </div>
-
-                <div
-                  role="group"
-                  aria-label="Print Plate State"
-                  className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
-                >
-                  {PRINT_MODES.map((item) => {
-                    const active = printMode === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setPrintMode(item.id);
-                          triggerSync();
-                        }}
-                        className={`flex items-center justify-center gap-2 px-2.5 py-2 font-mono-code text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          active
-                            ? 'bg-[#0D2444] text-[#F7F3EB] font-bold'
-                            : 'bg-[#F7F3EB] text-[#0D2444]/75 hover:text-[#C93322] border border-[#0D2444]/10'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: item.inkColor }}
-                        />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono-code text-xs text-[#0D2444]/65 border-t border-[#0D2444]/12 pt-4 tabular-nums">
-                <span>4 Curated Shelves</span>
-                <span aria-hidden="true">·</span>
-                <span>English &amp; தமிழ்</span>
-                <span aria-hidden="true">·</span>
-                <span>2022–2026 Archive</span>
-              </div>
+            {/* Unboxed Folio Index */}
+            <div className="hero-rise flex flex-wrap items-center gap-x-6 gap-y-2 font-mono-code text-xs text-[#0D2444]/65 border-t border-[#0D2444]/12 pt-4 tabular-nums">
+              <span>4 Curated Shelves</span>
+              <span aria-hidden="true">·</span>
+              <span>English &amp; தமிழ்</span>
+              <span aria-hidden="true">·</span>
+              <span>2022–2026 Archive</span>
             </div>
           </div>
 
-          {/* Right Column: Gallery-Matted Living Hand-Drawn Risograph Artwork */}
-          <div className="lg:col-span-7 flex flex-col gap-3">
-            <div className="flex-1 p-2.5 sm:p-3 bg-[#E7E3D9] border border-[#0D2444]/15 shadow-sm flex">
-              <MirrorPrintStage
-                mode={printMode}
-                syncPulse={syncPulse}
-                sharedMotionRef={sharedMotionRef}
-                onPulse={triggerSync}
-                className="lg:h-full"
-              />
-            </div>
-            <div className="flex items-center justify-between font-mono-code text-[11px] text-[#0D2444]/65 px-1">
-              <span>Plate IV — Self-Inspection in Cobalt, Cadmium &amp; Cinnabar</span>
-              <span>Move pointer or tap plate</span>
-            </div>
+          {/* Right Column: Seamless Living Hand-Drawn Risograph Artwork */}
+          <div className="lg:col-span-7 flex items-stretch">
+            <MirrorPrintStage
+              syncPulse={syncPulse}
+              sharedMotionRef={sharedMotionRef}
+              onPulse={triggerSync}
+              className="lg:h-full"
+            />
           </div>
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
 
       {/* REFINED EDITORIAL FOLIO RIBBON */}
       <div
@@ -345,154 +293,28 @@ export function LandingPage({
         </div>
       </div>
 
-      {/* SPREAD 01: DEEP PRUSSIAN MIDNIGHT GALLERY — SPOTLIGHT EXCERPTS */}
-      <section
-        id="featured-spotlight"
-        className="w-full bg-[#0C192C] text-[#F7F3EB] py-16 sm:py-24 px-6 sm:px-10"
-      >
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-7 space-y-7">
-            <div className="flex items-center gap-3 font-mono-code text-xs tracking-[0.18em] text-[#E3C124]">
-              <span>01. Spotlight Excerpts</span>
-            </div>
+      {/* SPREAD 01: ACID-CHARTREUSE ZINE POSTER SPOTLIGHT */}
+      <SpotlightPosterSection
+        spotlights={spotlights}
+        activeNote={activeNote}
+        onSelectNote={setActiveNote}
+        onOpenPost={onOpenPost}
+        printMode="observant"
+        syncPulse={syncPulse}
+        sharedMotionRef={sharedMotionRef}
+        onPulse={triggerSync}
+      />
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[#F7F3EB]/16 pb-3 font-mono-code text-xs">
-              {spotlights.map((item, idx) => {
-                const active = activeNote === idx;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveNote(idx);
-                      triggerSync();
-                    }}
-                    className={`cursor-pointer pb-1 transition-colors whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'text-[#E3C124] border-b-2 border-[#E3C124] font-bold'
-                        : 'text-[#F7F3EB]/60 hover:text-[#9AB5D6]'
-                    }`}
-                  >
-                    0{idx + 1}. {item.label}
-                  </button>
-                );
-              })}
-            </div>
+      {/* SPREAD 02: SWISS GRID PERSPECTIVES POSTER */}
+      <PerspectivesPosterSection
+        items={curated.featureDispatches}
+        totalCount={posts.length}
+        onOpenPost={onOpenPost}
+        onScrollToIndex={() => scrollTo('all-dispatches')}
+      />
 
-            <div className="min-h-[195px]">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentSpotlight.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-5"
-                >
-                  <blockquote className="font-display italic text-3xl sm:text-5xl leading-[1.08] text-[#F7F3EB]">
-                    &ldquo;{currentSpotlight.quote}&rdquo;
-                  </blockquote>
-                  <p className="font-sans-ui text-base sm:text-lg text-[#9AB5D6] max-w-xl leading-relaxed">
-                    {currentSpotlight.caption}
-                  </p>
-                  {currentSpotlight.targetPost && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenPost(currentSpotlight.targetPost!)}
-                      className="editorial-link gap-2 font-mono-code text-xs text-[#E3C124] hover:text-[#F7F3EB] cursor-pointer pt-1"
-                    >
-                      <span>Open &ldquo;{currentSpotlight.targetPost.title}&rdquo;</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="p-2.5 bg-[#E7E3D9] border border-[#F7F3EB]/15">
-              <div className="relative h-[280px] sm:h-[360px] w-full bg-[#ECE9E0] overflow-hidden">
-                <TransitSpectrumCanvas
-                  activeIndex={activeNote}
-                  printMode={printMode}
-                  syncPulse={syncPulse}
-                  sharedMotionRef={sharedMotionRef}
-                  onPulse={triggerSync}
-                />
-                <div className="pointer-events-none absolute inset-x-4 bottom-3 flex items-center justify-between font-mono-code text-[11px] text-[#0D2444]/80">
-                  <span>Etching · {currentSpotlight.label}</span>
-                  <span>Synced · {PRINT_MODES.find((m) => m.id === printMode)?.label}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SPREAD 02: FOUR PERSPECTIVES ON ALABASTER PAPER */}
-      <section
-        id="four-perspectives"
-        className="py-16 sm:py-24 px-6 sm:px-10 max-w-[1440px] mx-auto"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-          <div className="space-y-2">
-            <span className="font-mono-code text-xs tracking-[0.18em] text-[#C93322]">
-              02. Curated Reading
-            </span>
-            <h2 className="font-sans-ui font-extrabold text-3xl sm:text-5xl tracking-tight text-[#0D2444]">
-              Four Perspectives
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => scrollTo('all-dispatches')}
-            className="editorial-link gap-2 font-mono-code text-xs text-[#0D2444]/80 hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <span>Jump to Complete Index ({posts.length})</span>
-            <ArrowDown className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {curated.featureDispatches.map((item, idx) => (
-            <button
-              key={item.post.id}
-              type="button"
-              onClick={() => onOpenPost(item.post)}
-              className="group text-left p-5 bg-[#EFECE3] border border-[#0D2444]/15 hover:border-[#C93322] transition-colors duration-200 flex flex-col justify-between gap-6 cursor-pointer"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between font-mono-code text-xs text-[#0D4682]">
-                  <span>0{idx + 1} · {item.tag}</span>
-                  <ArrowUpRight className="w-4 h-4 text-[#C93322] opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                </div>
-
-                <div className="p-2 bg-[#F7F3EB] border border-[#0D2444]/10">
-                  <DispatchHorizonMotif
-                    variant={item.variant}
-                    printMode={printMode}
-                    syncPulse={syncPulse}
-                  />
-                </div>
-
-                <h3 className="font-display italic text-2xl sm:text-3xl leading-[1.08] text-[#0D2444] group-hover:text-[#C93322] transition-colors">
-                  {item.post.title}
-                </h3>
-
-                <p className="font-sans-ui text-sm text-[#0D2444]/72 line-clamp-3 leading-relaxed">
-                  {item.post.excerpt}
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-[#0D2444]/12 flex items-center justify-between font-mono-code text-xs text-[#0D2444]/65 tabular-nums">
-                <span>{item.post.displayDate}</span>
-                <span>{item.post.readingTimeMinutes} min read</span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
+      {/* SPREAD 02B: NEO-EXPRESSIONIST SKETCHBOOK WALL BELOW PERSPECTIVES */}
+      <SketchbookSpreadSection posts={posts} onOpenPost={onOpenPost} />
 
       {/* COMPLETE INDEX: ALL POSTS GROUPED BY YEAR */}
       <section
@@ -588,12 +410,34 @@ export function LandingPage({
                     </div>
                   </div>
 
-                  <div className="lg:col-span-9 border-t border-[#0D2444]/15">
+                  <div
+                    className="lg:col-span-9 border-t border-[#0D2444]/15"
+                    onMouseLeave={() => {
+                      setHoveredPost(null);
+                      setHoverCursor(null);
+                    }}
+                  >
                     {yearPosts.map((post) => (
                       <button
                         key={post.id}
                         type="button"
                         onClick={() => onOpenPost(post)}
+                        onMouseEnter={(e) => {
+                          setHoveredPost(post);
+                          setHoverCursor({ x: e.clientX, y: e.clientY });
+                        }}
+                        onMouseMove={(e) => {
+                          setHoverCursor({ x: e.clientX, y: e.clientY });
+                        }}
+                        onFocus={(e) => {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          setHoveredPost(post);
+                          setHoverCursor({ x: r.left + r.width * 0.65, y: r.top + r.height * 0.5 });
+                        }}
+                        onBlur={() => {
+                          setHoveredPost(null);
+                          setHoverCursor(null);
+                        }}
                         className="group w-full text-left py-4 sm:py-5 border-b border-[#0D2444]/12 grid grid-cols-12 gap-4 items-baseline hover:bg-[#EFECE3] hover:px-3 transition-all duration-200 cursor-pointer"
                       >
                         <div className="col-span-12 sm:col-span-7 space-y-1 min-w-0">
@@ -647,6 +491,8 @@ export function LandingPage({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </footer>
+
+      <PostInkSketchPopup post={hoveredPost} cursor={hoverCursor} />
     </div>
   );
 }

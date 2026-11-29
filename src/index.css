@@ -91,6 +91,52 @@
   color: #c93322;
 }
 
+@keyframes ink-sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes ink-twitch {
+  0%, 84%, 100% { transform: translate(0, 0) rotate(0deg); }
+  88% { transform: translate(1.2px, -1px) rotate(1.5deg); }
+  94% { transform: translate(-1px, 0.8px) rotate(-1.5deg); }
+}
+
+@keyframes ink-blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.1); }
+}
+
+@keyframes ink-crawl {
+  0%, 100% { transform: translateX(-8px); }
+  50% { transform: translateX(10px); }
+}
+
+@keyframes ink-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ink-sway {
+  animation: ink-sway 4.2s ease-in-out infinite;
+}
+
+.ink-twitch {
+  animation: ink-twitch 3.6s ease-in-out infinite;
+}
+
+.ink-blink {
+  animation: ink-blink 4.6s ease-in-out infinite;
+}
+
+.ink-crawl {
+  animation: ink-crawl 5.4s linear infinite alternate;
+}
+
+.ink-spin {
+  animation: ink-spin 11s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

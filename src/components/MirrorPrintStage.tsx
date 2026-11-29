@@ -38,7 +38,13 @@ interface DecomposedPlates {
   ink: HTMLCanvasElement;
 }
 
-const ARTWORK_URL = '/assets/aistudio/f77314559fd111ca87bd0002c93205b0_1525d8a5.jpg';
+const BASE_PREFIX = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
+const ARTWORK_CANDIDATES = [
+  `${BASE_PREFIX}assets/aistudio/f77314559fd111ca87bd0002c93205b0_1525d8a5.jpg`,
+  './assets/aistudio/f77314559fd111ca87bd0002c93205b0_1525d8a5.jpg',
+  '/assets/aistudio/f77314559fd111ca87bd0002c93205b0_1525d8a5.jpg',
+];
+
 const MOTE_COLORS = ['#0D3B70', '#C93322', '#D9B611', '#0D2444'];
 
 // Pixel-verified iris centers in 750x1000 artwork coordinates
@@ -94,30 +100,33 @@ function decomposeArtwork(img: HTMLImageElement): DecomposedPlates {
       const chroma = maxC - minC;
       const luma = 0.299 * r + 0.587 * g + 0.114 * b;
 
-      // Distance from archival paper gray-cream (~205, 210, 203)
       const paperDist = Math.hypot(r - 205, g - 210, b - 203);
-      const isPaper = luma > 170 && chroma < 26 && paperDist < 38;
+      const isPaper =
+        (luma > 168 && chroma < 26) ||
+        (luma > 156 && chroma < 32 && paperDist < 58);
       if (isPaper) continue;
 
-      const inkAlpha = Math.round(255 * smoothstep(14, 52, Math.max(paperDist, chroma * 1.4, 205 - luma)));
-      if (inkAlpha < 6) continue;
+      const inkAlpha = Math.round(
+        255 * smoothstep(22, 62, Math.max(paperDist, chroma * 1.5, 206 - luma))
+      );
+      if (inkAlpha < 12) continue;
 
       // 1. Cadmium Yellow Hair Plate
       const isYellow = r > 125 && g > 105 && b < 110 && r - b > 44 && g - b > 34;
       if (isYellow) {
-        yImg.data[idx] = Math.min(255, Math.round(r * 1.07));
-        yImg.data[idx + 1] = Math.min(255, Math.round(g * 1.06));
-        yImg.data[idx + 2] = Math.max(0, Math.round(b * 0.85));
-        yImg.data[idx + 3] = Math.min(255, Math.round(inkAlpha * 1.06));
+        yImg.data[idx] = Math.min(255, Math.round(r * 1.14));
+        yImg.data[idx + 1] = Math.min(255, Math.round(g * 1.11));
+        yImg.data[idx + 2] = Math.max(0, Math.round(b * 0.72));
+        yImg.data[idx + 3] = Math.min(255, Math.round(inkAlpha * 1.1));
         continue;
       }
 
       // 2. Vermilion Red Plate (mirror frame, red lips, earring, nails, bow shadow)
       const isRed = r > 110 && r - g > 36 && r - b > 42;
       if (isRed) {
-        rImg.data[idx] = Math.min(255, Math.round(r * 1.05));
-        rImg.data[idx + 1] = g;
-        rImg.data[idx + 2] = b;
+        rImg.data[idx] = Math.min(255, Math.round(r * 1.12));
+        rImg.data[idx + 1] = Math.max(0, Math.round(g * 0.88));
+        rImg.data[idx + 2] = Math.max(0, Math.round(b * 0.86));
         rImg.data[idx + 3] = inkAlpha;
         continue;
       }
@@ -126,25 +135,24 @@ function decomposeArtwork(img: HTMLImageElement): DecomposedPlates {
       const inBowRegion = x > w * 0.04 && x < w * 0.36 && y > h * 0.26 && y < h * 0.49;
       const isBowBlack = inBowRegion && maxC < 105 && b - r < 24;
       if (isBowBlack) {
-        bImg.data[idx] = r;
-        bImg.data[idx + 1] = g;
-        bImg.data[idx + 2] = b;
+        bImg.data[idx] = Math.max(0, r - 10);
+        bImg.data[idx + 1] = Math.max(0, g - 10);
+        bImg.data[idx + 2] = Math.max(0, b - 10);
         bImg.data[idx + 3] = inkAlpha;
         continue;
       }
 
       // 4. Cobalt Blue & Dark Ink Contour Plate
-      // Clear ONLY the inner circular iris & pupil inside the almond eyelid contour
       const dLeft = Math.hypot((x - LEFT_EYE.x) / 13.0, (y - LEFT_EYE.y) / 10.5);
       const dRight = Math.hypot((x - RIGHT_EYE.x) / 13.0, (y - RIGHT_EYE.y) / 10.5);
       if (dLeft < 1.0 || dRight < 1.0) {
         continue;
       }
 
-      iImg.data[idx] = r;
-      iImg.data[idx + 1] = Math.max(0, g - 6);
-      iImg.data[idx + 2] = Math.min(255, b + 8);
-      iImg.data[idx + 3] = inkAlpha;
+      iImg.data[idx] = Math.max(0, r - 12);
+      iImg.data[idx + 1] = Math.max(0, g - 10);
+      iImg.data[idx + 2] = Math.min(255, b + 18);
+      iImg.data[idx + 3] = Math.min(255, Math.round(inkAlpha * 1.05));
     }
   }
 
@@ -156,9 +164,6 @@ function decomposeArtwork(img: HTMLImageElement): DecomposedPlates {
   return { width: w, height: h, yellow: yellowC, red: redC, bow: bowC, ink: inkC };
 }
 
-/**
- * Draws an organic hand-sketched cobalt ink iris & pupil clipped cleanly inside the eye opening.
- */
 function drawHandIris(
   ctx: CanvasRenderingContext2D,
   eyeCx: number,
@@ -168,8 +173,6 @@ function drawHandIris(
   boilSeed: number
 ) {
   ctx.save();
-
-  // Clip strictly to the almond eyeball interior so tracked pupils never spill over lashes
   ctx.beginPath();
   ctx.ellipse(eyeCx, eyeCy, 15.5, 11.5, 0, 0, Math.PI * 2);
   ctx.clip();
@@ -181,7 +184,6 @@ function drawHandIris(
   ctx.fillStyle = '#0D4682';
   ctx.lineCap = 'round';
 
-  // Two slightly offset hand-sketched ink loops for the iris ring
   for (let pass = 0; pass < 2; pass++) {
     ctx.beginPath();
     ctx.lineWidth = pass === 0 ? 1.85 : 1.0;
@@ -199,13 +201,11 @@ function drawHandIris(
     ctx.stroke();
   }
 
-  // Hand-inked pupil center
   ctx.globalAlpha = 0.96;
   ctx.beginPath();
   ctx.arc(px, py, 3.0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle vellum catchlight
   ctx.fillStyle = '#EFECE3';
   ctx.beginPath();
   ctx.arc(px - 1.6, py - 1.6, 1.0, 0, Math.PI * 2);
@@ -214,10 +214,6 @@ function drawHandIris(
   ctx.restore();
 }
 
-/**
- * Draws a natural curved cobalt-ink upper eyelid closing down over the eye AFTER the ink plate,
- * ensuring realistic, clearly visible blinking synchronized between both eyes.
- */
 function drawNaturalEyelid(
   ctx: CanvasRenderingContext2D,
   eyeCx: number,
@@ -227,16 +223,13 @@ function drawNaturalEyelid(
   if (blinkAmt <= 0.02) return;
 
   ctx.save();
-  // Clip to the full eye socket (including slight lid margin)
   ctx.beginPath();
   ctx.ellipse(eyeCx, eyeCy, 21, 13.5, 0, 0, Math.PI * 2);
   ctx.clip();
 
-  // Upper eyelid descending from top (-13.5) down to bottom (+12.5)
   const lidY = eyeCy - 12.5 + blinkAmt * 23.5;
 
-  // Fill closed lid area with warm vellum paper tone matching mirror glass
-  ctx.fillStyle = '#ECE9DF';
+  ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
   ctx.moveTo(eyeCx - 24, eyeCy - 18);
   ctx.lineTo(eyeCx + 24, eyeCy - 18);
@@ -245,7 +238,6 @@ function drawNaturalEyelid(
   ctx.closePath();
   ctx.fill();
 
-  // Crisp hand-drawn cobalt ink eyelid crease & closed lash line
   ctx.strokeStyle = '#0D4682';
   ctx.lineWidth = 2.3;
   ctx.lineCap = 'round';
@@ -260,36 +252,36 @@ function drawNaturalEyelid(
 
 /**
  * Living Hand-Drawn Risograph Stage:
- * Decomposes the real hand-drawn artwork into tactile print plates with synchronized
- * eye tracking, natural asymmetric blinking, silk bow sway, organic line boil,
- * cursor ink motes, and concentric click ripples.
+ * Loads the hand-drawn artwork using BASE_URL-safe local resolution with multi-path fallback,
+ * separates ink & color plates, and animates synchronized tracking/blinking eyes & ripples.
  */
 export function MirrorPrintStage({
   mode = 'observant',
   syncPulse = 0,
   sharedMotionRef,
-  onPulse,
   className = '',
+  onPulse,
 }: {
   mode?: MirrorPrintMode;
   syncPulse?: number;
   sharedMotionRef?: MutableRefObject<SharedRisoMotion>;
-  onPulse?: () => void;
   className?: string;
+  onPulse?: () => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const platesRef = useRef<DecomposedPlates | null>(null);
   const [imageReady, setImageReady] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const [resolvedUrl, setResolvedUrl] = useState<string>(ARTWORK_CANDIDATES[0]);
+  const [fallbackImageOnly, setFallbackImageOnly] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const modeRef = useRef<MirrorPrintMode>(mode);
   const pointerRef = useRef({ tx: 0, ty: 0, sx: 0, sy: 0, inside: false });
   const ripplesRef = useRef<Ripple[]>([]);
   const trailMotesRef = useRef<InkMote[]>([]);
   const blinkRef = useRef({ timer: 1.6, progress: 0, active: false, doubleQueued: false });
   const pulseBoostRef = useRef(0);
+  const modeRef = useRef<MirrorPrintMode>(mode);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -299,8 +291,6 @@ export function MirrorPrintStage({
   useEffect(() => {
     if (syncPulse > 0) {
       pulseBoostRef.current = 1.0;
-      blinkRef.current.active = true;
-      blinkRef.current.progress = 0;
     }
   }, [syncPulse]);
 
@@ -312,27 +302,40 @@ export function MirrorPrintStage({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  // Robust local/subpath artwork loader with candidate fallbacks
   useEffect(() => {
-    let active = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = ARTWORK_URL;
+    let cancelled = false;
+    const uniqueCandidates = Array.from(new Set(ARTWORK_CANDIDATES));
 
-    img.onload = () => {
-      if (!active) return;
-      try {
-        platesRef.current = decomposeArtwork(img);
-        setImageReady(true);
-      } catch {
-        setImageError(true);
+    const tryLoad = (idx: number) => {
+      if (cancelled || idx >= uniqueCandidates.length) {
+        if (!cancelled) setFallbackImageOnly(true);
+        return;
       }
-    };
-    img.onerror = () => {
-      if (active) setImageError(true);
+
+      const url = uniqueCandidates[idx];
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        if (cancelled) return;
+        setResolvedUrl(url);
+        try {
+          platesRef.current = decomposeArtwork(img);
+          setFallbackImageOnly(false);
+          setImageReady(true);
+        } catch {
+          setFallbackImageOnly(true);
+        }
+      };
+      img.onerror = () => {
+        tryLoad(idx + 1);
+      };
+      img.src = url;
     };
 
+    tryLoad(0);
     return () => {
-      active = false;
+      cancelled = true;
     };
   }, []);
 
@@ -380,8 +383,8 @@ export function MirrorPrintStage({
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      const currentMode = modeRef.current;
-      const speedScale = currentMode === 'reverie' ? 0.65 : currentMode === 'misprint' ? 1.15 : 1.0;
+      const activeMode = modeRef.current;
+      const speedScale = activeMode === 'reverie' ? 0.65 : activeMode === 'misprint' ? 1.15 : 1.0;
 
       if (!reducedMotion) {
         elapsed += dt * speedScale;
@@ -395,7 +398,7 @@ export function MirrorPrintStage({
       ptr.sx += (ptr.tx - ptr.sx) * damp;
       ptr.sy += (ptr.ty - ptr.sy) * damp;
 
-      // Realistic asymmetric blink curve (fast 85ms close, soft 145ms open, occasional double-blink)
+      // Realistic asymmetric blink curve
       const bl = blinkRef.current;
       let blinkAmt = 0;
       if (!reducedMotion) {
@@ -409,7 +412,7 @@ export function MirrorPrintStage({
             }
           }
         } else {
-          bl.progress += dt / 0.23; // ~230ms total crisp natural blink
+          bl.progress += dt / 0.23;
           if (bl.progress >= 1) {
             bl.active = false;
             bl.progress = 0;
@@ -417,31 +420,28 @@ export function MirrorPrintStage({
               bl.doubleQueued = false;
               bl.timer = 0.14;
             } else {
-              bl.timer = currentMode === 'reverie' ? 4.2 + Math.random() * 2.0 : 2.6 + Math.random() * 2.4;
+              bl.timer = 2.6 + Math.random() * 2.4;
             }
           } else {
-            // Fast close (first 38%), gentle open (remaining 62%)
             const t = bl.progress;
             blinkAmt = t < 0.38 ? Math.sin((t / 0.38) * (Math.PI / 2)) : Math.cos(((t - 0.38) / 0.62) * (Math.PI / 2));
           }
         }
       }
 
-      // Unified synchronized gaze coordinates for both eyes
       const lookX = Math.max(-5.2, Math.min(5.2, ptr.sx * 4.4 + Math.sin(elapsed * 0.55) * 0.7));
       const lookY = Math.max(-3.0, Math.min(3.0, ptr.sy * 2.6 + Math.cos(elapsed * 0.45) * 0.45));
 
-      // Publish live motion state for lockstep sync with Spotlight & other canvases
-      if (sharedMotionRef) {
+      if (sharedMotionRef?.current) {
         sharedMotionRef.current.blinkAmt = blinkAmt;
         sharedMotionRef.current.lookX = lookX;
         sharedMotionRef.current.lookY = lookY;
         sharedMotionRef.current.elapsed = elapsed;
       }
 
-      // Stepped hand-drawn boil frame (~7fps organic pen shiver)
-      const boilFrame = Math.floor(elapsed * 7);
-      const boilAmp = currentMode === 'boil' ? 1.15 : 0.3;
+      const boilRate = activeMode === 'boil' ? 14 : 7;
+      const boilAmp = activeMode === 'boil' ? 0.9 : 0.32;
+      const boilFrame = Math.floor(elapsed * boilRate);
       const boilX = reducedMotion ? 0 : Math.sin(boilFrame * 2.3) * boilAmp;
       const boilY = reducedMotion ? 0 : Math.cos(boilFrame * 3.1) * boilAmp;
 
@@ -449,31 +449,13 @@ export function MirrorPrintStage({
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
 
-      // Warm museum vellum plate backdrop
-      ctx.fillStyle = '#ECE9E0';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
 
-      // Soft warm ochre sun halo behind the figure
-      const haloAlpha = (currentMode === 'reverie' ? 0.36 : 0.14) + pulse * 0.12;
-      const halo = ctx.createRadialGradient(
-        width * 0.62,
-        height * 0.36,
-        14,
-        width * 0.56,
-        height * 0.42,
-        Math.max(width, height) * 0.64
-      );
-      halo.addColorStop(0, `rgba(227, 193, 36, ${haloAlpha.toFixed(3)})`);
-      halo.addColorStop(0.55, `rgba(13, 36, 68, ${(0.04 + pulse * 0.04).toFixed(3)})`);
-      halo.addColorStop(1, 'rgba(236, 233, 224, 0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, width, height);
-
-      // Floating ambient ink flecks
       for (const m of ambientMotes) {
         if (!reducedMotion) {
-          m.x += (m.vx + Math.sin(elapsed + m.phase) * 0.004 + ptr.sx * 0.008) * dt * speedScale;
-          m.y += m.vy * dt * speedScale;
+          m.x += (m.vx + Math.sin(elapsed + m.phase) * 0.004 + ptr.sx * 0.008) * dt;
+          m.y += m.vy * dt;
           if (m.y < -0.04) {
             m.y = 1.04;
             m.x = Math.random();
@@ -481,14 +463,13 @@ export function MirrorPrintStage({
           if (m.x < -0.04) m.x = 1.04;
           if (m.x > 1.04) m.x = -0.04;
         }
-        ctx.globalAlpha = m.alpha;
+        ctx.globalAlpha = m.alpha * 0.55;
         ctx.fillStyle = m.color;
         ctx.beginPath();
-        ctx.arc(m.x * width, m.y * height, m.r, 0, Math.PI * 2);
+        ctx.arc(m.x * width, m.y * height, m.r * 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Cursor watercolor trail motes
       const trails = trailMotesRef.current;
       for (let i = trails.length - 1; i >= 0; i--) {
         const tm = trails[i];
@@ -509,10 +490,9 @@ export function MirrorPrintStage({
       }
       ctx.globalAlpha = 1;
 
-      // Render decomposed hand-drawn Risograph print plates
       const plates = platesRef.current;
       if (plates) {
-        const pad = 18;
+        const pad = 16;
         const availW = width - pad * 2;
         const availH = height - pad * 2;
         const scale = Math.min(availW / plates.width, availH / plates.height);
@@ -522,24 +502,21 @@ export function MirrorPrintStage({
         const originY = (height - drawH) * 0.54;
 
         const breathe = Math.sin(elapsed * 1.3);
-        const misprintMult = currentMode === 'misprint' ? 1.0 : 0.22;
+        const misprintMult = activeMode === 'misprint' ? 1.0 : activeMode === 'reverie' ? 0.35 : 0.24;
         const pulseShift = pulse * 6.0;
 
         ctx.save();
         ctx.translate(originX, originY);
         ctx.scale(scale, scale);
 
-        // 1. Cadmium Yellow Hair Plate
         const yx = (-ptr.sx * 10 + Math.sin(elapsed * 0.85) * 4.2) * misprintMult - pulseShift * 0.6 + boilX * 0.5;
         const yy = (-ptr.sy * 7 + breathe * 3.0) * misprintMult + boilY * 0.5;
         ctx.drawImage(plates.yellow, yx, yy);
 
-        // 2. Vermilion Red Plate
         const rx = (ptr.sx * 7.5 + Math.cos(elapsed * 0.95) * 3.0) * misprintMult + pulseShift * 0.5;
         const ry = (ptr.sy * 5.5 - breathe * 2.0) * misprintMult;
         ctx.drawImage(plates.red, rx, ry);
 
-        // 3. Black Ribbon Bow (pivots around the bow knot)
         const bowAngle = (Math.sin(elapsed * 1.75) * 2.2 + ptr.sx * 2.4 + pulse * 3.2) * (Math.PI / 180);
         ctx.save();
         ctx.translate(BOW_PIVOT.x, BOW_PIVOT.y);
@@ -548,8 +525,7 @@ export function MirrorPrintStage({
         ctx.drawImage(plates.bow, boilX * 0.4, boilY * 0.4);
         ctx.restore();
 
-        // 4. Sclera paper backing inside exact eye sockets + Synchronized Living Irises
-        ctx.fillStyle = '#ECE9DF';
+        ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
         ctx.ellipse(LEFT_EYE.x, LEFT_EYE.y, 13.5, 10.5, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -560,14 +536,11 @@ export function MirrorPrintStage({
         drawHandIris(ctx, LEFT_EYE.x, LEFT_EYE.y, lookX, lookY, boilFrame);
         drawHandIris(ctx, RIGHT_EYE.x, RIGHT_EYE.y, lookX, lookY, boilFrame);
 
-        // 5. Master Cobalt Ink Linework Plate (open outer lashes & face hatching)
         ctx.drawImage(plates.ink, boilX, boilY);
 
-        // 6. Natural Blinking Eyelids DRAWN ON TOP of the ink plate so blinks are crisp and unmistakable!
         drawNaturalEyelid(ctx, LEFT_EYE.x + boilX, LEFT_EYE.y + boilY, blinkAmt);
         drawNaturalEyelid(ctx, RIGHT_EYE.x + boilX, RIGHT_EYE.y + boilY, blinkAmt);
 
-        // 7. Subtle animated mirror glass specular gleam
         ctx.save();
         ctx.beginPath();
         ctx.roundRect(450, 210, 204, 304, 42);
@@ -584,7 +557,6 @@ export function MirrorPrintStage({
         ctx.restore();
       }
 
-      // Expanding hand-drawn risograph ink ripples on click
       const ripples = ripplesRef.current;
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i];
@@ -686,48 +658,24 @@ export function MirrorPrintStage({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onPointerDown={handlePointerDown}
-      className={`relative w-full h-full min-h-[480px] lg:min-h-[620px] bg-[#ECE9E0] border border-[#0D2444]/20 overflow-hidden select-none cursor-crosshair ${className}`}
+      className={`relative w-full h-full min-h-[460px] lg:min-h-[600px] bg-[#FFFFFF] overflow-hidden select-none cursor-crosshair ${className}`}
     >
-      {/* Cotton Paper Tooth Texture */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 opacity-[0.045] mix-blend-multiply"
-        style={{
-          backgroundImage:
-            'radial-gradient(#0D2444 0.7px, transparent 0.7px), radial-gradient(#C93322 0.45px, transparent 0.45px)',
-          backgroundSize: '14px 14px, 22px 22px',
-          backgroundPosition: '0 0, 7px 9px',
-        }}
-      />
-
-      {/* Archival Corner Registration Marks */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-4 z-20 flex flex-col justify-between">
-        <div className="flex justify-between font-mono-code text-[10px] tracking-[0.18em] text-[#0D2444]/55">
-          <span>+ PLATE IV · HAND-INKED</span>
-          <span>+ COBALT / OCHRE / CINNABAR</span>
-        </div>
-        <div className="flex justify-between font-mono-code text-[10px] tracking-[0.18em] text-[#0D2444]/55">
-          <span>SELF-INSPECTION</span>
-          <span>CLICK PLATE TO RIPPLE +</span>
-        </div>
-      </div>
-
-      {imageError && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center p-8">
+      {fallbackImageOnly ? (
+        <div className="relative z-10 w-full h-full flex items-center justify-center p-2 bg-[#FFFFFF]">
           <img
-            src={ARTWORK_URL}
+            src={resolvedUrl}
             alt="Hand-drawn risograph illustration of a figure holding a red mirror"
             referrerPolicy="no-referrer"
-            className="max-h-full max-w-full object-contain"
+            className="max-h-full max-w-full object-contain mix-blend-multiply brightness-110 contrast-115"
           />
         </div>
+      ) : (
+        <canvas
+          ref={canvasRef}
+          aria-label="Animated hand-drawn risograph illustration with synchronized gaze-tracking and blinking eyes"
+          className="relative z-10 w-full h-full block"
+        />
       )}
-
-      <canvas
-        ref={canvasRef}
-        aria-label="Animated hand-drawn risograph illustration with synchronized gaze-tracking and blinking eyes"
-        className="relative z-10 w-full h-full block"
-      />
     </div>
   );
 }
