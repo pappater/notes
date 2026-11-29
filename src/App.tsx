@@ -7,6 +7,7 @@ import { ArchiveLedger } from './components/ArchiveLedger.tsx';
 import { DispatchDetailPage } from './components/DispatchDetailPage.tsx';
 import { LandingPage } from './components/LandingPage.tsx';
 import { getStaticBundledPosts } from './lib/markdownPosts.ts';
+import { getAppBaseDir } from './lib/shortCode.ts';
 import type { BlogPost, EssayShelf } from './types/blog.ts';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -16,10 +17,27 @@ interface RouteState {
   postId: string | null;
 }
 
-function readRouteFromUrl(): RouteState {
+function readRouteFromUrl(posts: BlogPost[]): RouteState {
   const params = new URLSearchParams(window.location.search);
-  const postId = params.get('post');
+  const shortParam = params.get('p');
+  const fullParam = params.get('post');
   const viewParam = params.get('view');
+
+  let postId: string | null = null;
+  if (shortParam) {
+    postId = posts.find((p) => p.shortCode === shortParam)?.id ?? null;
+  }
+  if (!postId && fullParam) {
+    postId = posts.find((p) => p.id === fullParam)?.id ?? null;
+  }
+  if (!postId) {
+    const segments = window.location.pathname.replace(/\/index\.html$/i, '').split('/').filter(Boolean);
+    const tail = segments[segments.length - 1];
+    if (tail) {
+      postId = posts.find((p) => p.shortCode === tail)?.id ?? null;
+    }
+  }
+
   return {
     view: viewParam === 'archive' ? 'archive' : 'home',
     postId,
@@ -28,8 +46,9 @@ function readRouteFromUrl(): RouteState {
 
 export default function App() {
   const posts = useMemo(() => getStaticBundledPosts().posts, []);
+  const knownShortCodes = useMemo(() => new Set(posts.map((p) => p.shortCode)), [posts]);
 
-  const initialRoute = useMemo(() => readRouteFromUrl(), []);
+  const initialRoute = useMemo(() => readRouteFromUrl(posts), [posts]);
   const [activeView, setActiveView] = useState<'home' | 'archive'>(initialRoute.view);
   const [archiveShelf, setArchiveShelf] = useState<EssayShelf | 'All'>('All');
   const [openPostId, setOpenPostId] = useState<string | null>(initialRoute.postId);
@@ -66,28 +85,34 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      const next = readRouteFromUrl();
+      const next = readRouteFromUrl(posts);
       setActiveView(next.view);
       setOpenPostId(next.postId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [posts]);
 
-  const pushRoute = useCallback((view: 'home' | 'archive', postId: string | null) => {
-    const url = new URL(window.location.href);
-    if (view === 'archive') {
-      url.searchParams.set('view', 'archive');
-    } else {
-      url.searchParams.delete('view');
-    }
-    if (postId) {
-      url.searchParams.set('post', postId);
-    } else {
+  const pushRoute = useCallback(
+    (view: 'home' | 'archive', postId: string | null) => {
+      const url = new URL(window.location.href);
+      url.pathname = getAppBaseDir(knownShortCodes);
+      if (view === 'archive') {
+        url.searchParams.set('view', 'archive');
+      } else {
+        url.searchParams.delete('view');
+      }
       url.searchParams.delete('post');
-    }
-    window.history.pushState({ view, postId }, '', url.toString());
-  }, []);
+      const matched = postId ? posts.find((p) => p.id === postId) : null;
+      if (matched) {
+        url.searchParams.set('p', matched.shortCode);
+      } else {
+        url.searchParams.delete('p');
+      }
+      window.history.pushState({ view, postId }, '', url.toString());
+    },
+    [posts, knownShortCodes]
+  );
 
   const handleOpenPost = useCallback(
     (post: BlogPost) => {

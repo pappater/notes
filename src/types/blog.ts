@@ -12,6 +12,7 @@ export interface EssayHeading {
 
 export interface BlogPost {
   id: string;
+  shortCode: string;
   filename: string;
   path: string;
   sha: string;

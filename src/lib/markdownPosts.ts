@@ -1,4 +1,10 @@
 import type { ArchiveSyncMeta, BlogPost, EssayHeading, EssayShelf } from '../types/blog.ts';
+import {
+  assignShortCodes,
+  extractDateFromFilename,
+  hashPostIdToBase36,
+  slugifyPostId,
+} from './shortCode.ts';
 
 const POSTS_PATH = '_posts';
 
@@ -24,11 +30,7 @@ function encodeRepoPath(repoPath: string): string {
 }
 
 function slugifyId(repoPath: string): string {
-  return repoPath
-    .replace(/^\/+/, '')
-    .replace(new RegExp(`^${POSTS_PATH}/`), '')
-    .replace(/(\.md)+$/i, '')
-    .replace(/\//g, '--');
+  return slugifyPostId(repoPath, POSTS_PATH);
 }
 
 function slugifyHeading(text: string): string {
@@ -39,13 +41,6 @@ function slugifyHeading(text: string): string {
       .trim()
       .replace(/\s+/g, '-') || 'section'
   );
-}
-
-function extractDateFromFilename(filename: string): string | null {
-  const leadingMatch = filename.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (leadingMatch) return leadingMatch[1];
-  const anywhereMatch = filename.match(/(\d{4}-\d{2}-\d{2})/);
-  return anywhereMatch ? anywhereMatch[1] : null;
 }
 
 function formatHumanTitleFromFilename(filename: string): string {
@@ -345,8 +340,11 @@ export function parseMarkdownPost(
   const parsedEpisode = data.episode ? Number.parseInt(data.episode, 10) : Number.NaN;
   const episode = Number.isFinite(parsedEpisode) ? parsedEpisode : undefined;
 
+  const postId = slugifyId(normalizedPath);
+
   return {
-    id: slugifyId(normalizedPath),
+    id: postId,
+    shortCode: hashPostIdToBase36(postId),
     filename,
     path: normalizedPath,
     sha,
@@ -388,6 +386,11 @@ export function getStaticBundledPosts(): { posts: BlogPost[]; meta: ArchiveSyncM
   for (const [modulePath, rawContent] of Object.entries(BUNDLED_MARKDOWN_MODULES)) {
     const normalizedPath = modulePath.replace(/^\/+/, '');
     postsList.push(parseMarkdownPost(normalizedPath, `local:${normalizedPath}`, rawContent));
+  }
+
+  const codeById = assignShortCodes(postsList);
+  for (const post of postsList) {
+    post.shortCode = codeById.get(post.id) || post.shortCode;
   }
 
   const posts = sortPosts(postsList);

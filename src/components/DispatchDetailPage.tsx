@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { BlogPost } from '../types/blog.ts';
+import { buildShortPostUrl } from '../lib/shortCode.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 
 interface DispatchDetailPageProps {
@@ -186,11 +187,22 @@ export function DispatchDetailPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onBack, onSelectPost, prevPost, nextPost]);
 
+  const knownCodes = useMemo(() => new Set(allPosts.map((p) => p.shortCode)), [allPosts]);
+  const shortUrl = useMemo(
+    () => buildShortPostUrl(post.shortCode, knownCodes),
+    [post.shortCode, knownCodes]
+  );
+  const xShareHref = useMemo(
+    () =>
+      `https://x.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(shortUrl)}`,
+    [post.title, shortUrl]
+  );
+
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(shortUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopied(false), 2400);
     } catch {
       // Ignore clipboard failure
     }
@@ -453,7 +465,7 @@ export function DispatchDetailPage({
                   <button
                     type="button"
                     onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
-                    className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase"
+                    className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
                   >
                     Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
                   </button>
@@ -461,15 +473,25 @@ export function DispatchDetailPage({
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
                   >
                     {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Copied' : 'Share'}</span>
+                    <span>{copied ? 'Short Link Copied' : 'Share Short Link'}</span>
                   </button>
+
+                  <a
+                    href={xShareHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors uppercase whitespace-nowrap shrink-0"
+                  >
+                    <span>Post on X</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
                 </div>
 
-                <div className="font-mono-code text-xs font-bold uppercase text-[#0A0C08]/70">
-                  Left Column: தூய தமிழ் &nbsp;·&nbsp; Right Column: English Translation
+                <div className="font-mono-code text-xs font-bold text-[#0A0C08]/75 select-all truncate max-w-full">
+                  {shortUrl}
                 </div>
               </div>
             </div>
@@ -562,23 +584,39 @@ export function DispatchDetailPage({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-2 font-mono-code text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
-                className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase"
-              >
-                Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
-              </button>
+            <div className="space-y-3 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
+                  className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
+                >
+                  Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
+                </button>
 
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase"
-              >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied' : 'Share'}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'Short Link Copied' : 'Share Short Link'}</span>
+                </button>
+
+                <a
+                  href={xShareHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors uppercase whitespace-nowrap shrink-0"
+                >
+                  <span>Post on X</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <p className="font-mono-code text-[11px] font-bold text-[#0A0C08]/65 select-all truncate">
+                {shortUrl}
+              </p>
             </div>
           </aside>
 
