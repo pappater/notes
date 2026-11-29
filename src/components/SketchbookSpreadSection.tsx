@@ -171,64 +171,68 @@ export function SketchbookSpreadSection({
 
   return (
     <section
+      id="ink-notes"
       aria-label="Field Sketchbook Wall"
-      className="py-12 sm:py-20 px-4 sm:px-10 max-w-[1440px] mx-auto border-t border-[#0D2444]/15"
+      className="w-full bg-[#F7F3EB] text-[#0B0D08] border-b-2 border-[#0B0D08]"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <div className="space-y-1">
-          <span className="font-mono-code text-xs tracking-[0.18em] text-[#C93322]">
-            02B · Margin Sketchbook
-          </span>
-          <h2 className="font-sans-ui font-black text-2xl sm:text-4xl tracking-tight text-[#0B0D08]">
-            Unfiltered Ink Notes
-          </h2>
-        </div>
+      <div className="w-full max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0B0D08]">
+        <div className="px-5 sm:px-10 py-6 border-b-2 border-[#0B0D08] flex flex-wrap items-end justify-between gap-4 bg-[#F7F3EB]">
+          <div className="space-y-1">
+            <span className="font-mono-code text-xs tracking-[0.18em] text-[#C93322]">
+              03 · Margin Sketchbook &amp; Converter
+            </span>
+            <h2 className="font-sans-ui font-black uppercase text-[clamp(2.5rem,5.4vw,4.8rem)] leading-[0.88] tracking-[-0.045em] text-[#0B0D08]">
+              Unfiltered Ink Notes
+            </h2>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3 font-mono-code text-xs text-[#0B0D08]/75">
-          {mode === 'wall' && (
-            <span className="hidden sm:inline">Drag anywhere to sketch · Click ink notes to inspect</span>
-          )}
-          {mode === 'wall' && hasUserInk && (
-            <button
-              type="button"
-              onClick={clearUserInk}
-              className="px-2.5 py-1 border border-[#0B0D08] hover:bg-[#0B0D08] hover:text-[#F7F3EB] transition-colors cursor-pointer"
-            >
-              Clear Sketch
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-3 font-mono-code text-xs text-[#0B0D08]/75">
+            {mode === 'wall' && (
+              <span className="hidden sm:inline">Drag anywhere to sketch · Click ink notes to inspect</span>
+            )}
+            {mode === 'wall' && hasUserInk && (
+              <button
+                type="button"
+                onClick={clearUserInk}
+                className="px-2.5 py-1 border border-[#0B0D08] hover:bg-[#0B0D08] hover:text-[#F7F3EB] transition-colors cursor-pointer"
+              >
+                Clear Sketch
+              </button>
+            )}
 
-          <div className="flex items-center border-2 border-[#0B0D08] bg-[#FFFFFF]">
-            <button
-              type="button"
-              onClick={() => setMode('wall')}
-              className={`px-3 py-1.5 font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                mode === 'wall'
-                  ? 'bg-[#0B0D08] text-[#FFFFFF]'
-                  : 'text-[#0B0D08] hover:bg-[#EFECE3]'
-              }`}
-            >
-              Ink Wall
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('generator')}
-              className={`px-3 py-1.5 font-bold whitespace-nowrap cursor-pointer transition-colors border-l-2 border-[#0B0D08] ${
-                mode === 'generator'
-                  ? 'bg-[#C93322] text-[#FFFFFF]'
-                  : 'text-[#0B0D08] hover:bg-[#EFECE3]'
-              }`}
-            >
-              Paste &amp; Convert to Image
-            </button>
+            <div className="flex items-center border-2 border-[#0B0D08] bg-[#FFFFFF]">
+              <button
+                type="button"
+                onClick={() => setMode('wall')}
+                className={`px-3.5 py-2 font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  mode === 'wall'
+                    ? 'bg-[#0B0D08] text-[#FFFFFF]'
+                    : 'text-[#0B0D08] hover:bg-[#EFECE3]'
+                }`}
+              >
+                Ink Wall
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('generator')}
+                className={`px-3.5 py-2 font-bold whitespace-nowrap cursor-pointer transition-colors border-l-2 border-[#0B0D08] ${
+                  mode === 'generator'
+                    ? 'bg-[#C93322] text-[#FFFFFF]'
+                    : 'text-[#0B0D08] hover:bg-[#EFECE3]'
+                }`}
+              >
+                Paste &amp; Convert to Image
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {mode === 'generator' ? (
-        <InkNotesGenerator posts={posts} />
-      ) : (
-        <div className="relative w-full bg-[#F7F3EB] border-2 border-[#0B0D08] overflow-hidden select-none">
+        {mode === 'generator' ? (
+          <div className="[&>div]:border-0">
+            <InkNotesGenerator posts={posts} />
+          </div>
+        ) : (
+          <div className="relative w-full bg-[#F7F3EB] overflow-hidden select-none">
         <svg
           viewBox="0 0 1200 800"
           fill="none"
@@ -519,8 +523,9 @@ export function SketchbookSpreadSection({
             </button>
           )}
         </div>
+        </div>
+        )}
       </div>
-      )}
     </section>
   );
 }

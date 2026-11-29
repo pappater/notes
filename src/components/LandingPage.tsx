@@ -1,11 +1,11 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BlogPost, EssayShelf } from '../types/blog.ts';
+import type { BlogPost } from '../types/blog.ts';
+import { AllEssaysPosterSection } from './AllEssaysPosterSection.tsx';
 import { MirrorPrintStage, type SharedRisoMotion } from './MirrorPrintStage.tsx';
 import { PerspectivesPosterSection } from './PerspectivesPosterSection.tsx';
-import { PostInkSketchPopup } from './PostInkSketchPopup.tsx';
 import { SketchbookSpreadSection } from './SketchbookSpreadSection.tsx';
 import { type SpotlightPosterItem, SpotlightPosterSection } from './SpotlightPosterSection.tsx';
 
@@ -17,14 +17,6 @@ interface LandingPageProps {
   onOpenArchive: (shelf?: BlogPost['shelf'] | 'All') => void;
   onScrollToSection?: (id: string) => void;
 }
-
-const SHELF_FILTERS: { id: EssayShelf | 'All'; label: string }[] = [
-  { id: 'All', label: 'All' },
-  { id: 'Life & Reflections', label: 'Life' },
-  { id: 'Travel & Places', label: 'Travel' },
-  { id: 'Code & Craft', label: 'Code' },
-  { id: 'Tamil', label: 'Tamil' },
-];
 
 function findPostByHints(posts: BlogPost[], hints: string[]): BlogPost | undefined {
   for (const hint of hints) {
@@ -52,11 +44,7 @@ export function LandingPage({
   });
 
   const [activeNote, setActiveNote] = useState(0);
-  const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>('All');
-  const [inlineQuery, setInlineQuery] = useState('');
   const [syncPulse, setSyncPulse] = useState(0);
-  const [hoveredPost, setHoveredPost] = useState<BlogPost | null>(null);
-  const [hoverCursor, setHoverCursor] = useState<{ x: number; y: number } | null>(null);
 
   const triggerSync = () => setSyncPulse((n) => n + 1);
 
@@ -145,28 +133,6 @@ export function LandingPage({
     [curated, posts]
   );
 
-  const filteredPosts = useMemo(() => {
-    const q = inlineQuery.trim().toLowerCase();
-    return posts.filter((post) => {
-      if (selectedShelf !== 'All' && post.shelf !== selectedShelf) return false;
-      if (!q) return true;
-      return (
-        post.title.toLowerCase().includes(q) ||
-        post.excerpt.toLowerCase().includes(q) ||
-        post.filename.toLowerCase().includes(q)
-      );
-    });
-  }, [posts, selectedShelf, inlineQuery]);
-
-  const postsByYear = useMemo(() => {
-    const map = new Map<number, BlogPost[]>();
-    for (const post of filteredPosts) {
-      const list = map.get(post.year) || [];
-      list.push(post);
-      map.set(post.year, list);
-    }
-    return Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
-  }, [filteredPosts]);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -213,87 +179,146 @@ export function LandingPage({
   };
 
   return (
-    <div ref={containerRef} className="relative z-10 w-full bg-[#F7F3EB] text-[#0D2444]">
-      {/* HERO FOLIO: CRISP WHITE SEAMLESS PAPER SPREAD */}
-      <div className="w-full bg-[#FFFFFF]">
-        <section className="relative pt-24 pb-12 sm:pb-16 px-6 sm:px-10 max-w-[1440px] mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-          {/* Left Column: Gallery Typography & Printmaker's Ink Registration Bar */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-10 py-2">
-            <div className="space-y-6">
-              <div className="hero-rise flex items-center justify-between font-mono-code text-xs text-[#0D4682] border-b border-[#0D2444]/15 pb-3">
-                <span>Monograph Edition · Vol. IV</span>
-                <span className="tabular-nums">{posts.length} Essays · 2022–2026</span>
-              </div>
+    <div ref={containerRef} className="relative z-10 w-full bg-[#FFFFFF] text-[#111316]">
+      {/* FRONT SPREAD: SWISS-GRID TYPOGRAPHIC POSTER + SEAMLESS MIRROR LADY */}
+      <section className="relative w-full bg-[#FFFFFF] text-[#111316] border-b-2 border-[#111316] overflow-hidden">
+        {/* Continuous Architectural Square Grid Overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-65"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(17,19,22,0.13) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,19,22,0.13) 1px, transparent 1px)',
+            backgroundSize: 'clamp(76px, 11vw, 138px) clamp(76px, 11vw, 138px)',
+          }}
+        />
 
-              <h1 className="text-balance-head">
-                <span className="hero-rise block font-sans-ui font-extrabold text-[clamp(3.2rem,6.4vw,5.6rem)] leading-[0.86] tracking-[-0.045em] text-[#0D2444]">
-                  IN TRANSIT
+        <div className="relative z-10 w-full max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#111316] px-5 sm:px-10 pt-6 sm:pt-10 pb-8">
+          {/* Corner Micro-Annotations Directly on the Poster Grid (No Header Bar) */}
+          <div className="hero-rise flex items-start justify-between gap-4 font-sans-ui text-xs text-[#111316]/85 leading-tight mb-4 sm:mb-6">
+            <div className="space-y-1">
+              <p className="max-w-[165px] font-bold">
+                put your thoughts before the ink
+              </p>
+              <span className="inline-block font-mono-code font-bold text-sm">(&larr;)</span>
+            </div>
+
+            <div className="text-right font-mono-code text-xs space-y-1">
+              <p className="font-bold tabular-nums">2022 – 2026 · {posts.length} essays</p>
+              <button
+                type="button"
+                onClick={() => onOpenArchive('All')}
+                className="inline-flex items-center gap-1.5 text-[#C93322] font-bold hover:underline underline-offset-4 cursor-pointer"
+              >
+                <span>open archive ledger</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Giant Lowercase Tight-Tracked Poster Rows + Transparent Living Mirror Stage */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+            <div className="lg:col-span-7 flex flex-col justify-between gap-8">
+              <h1 aria-label="IN TRANSIT — Essays on Cinema, Monsoon & Memory" className="select-none space-y-0.5 sm:space-y-1">
+                <span className="hero-rise flex items-baseline justify-between gap-4">
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                    in
+                  </span>
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#C93322]">(01)</span>
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                    transit
+                  </span>
                 </span>
-                <span className="hero-rise block font-display italic text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.08] text-[#C93322] mt-3">
-                  Essays on Cinema, Monsoon &amp; Memory
+
+                <span className="hero-rise flex items-baseline justify-between gap-4">
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                    watch
+                  </span>
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60">(02)</span>
+                  <span className="font-display italic font-black tracking-[-0.04em] leading-[0.86] text-[clamp(3.4rem,8.4vw,7.8rem)] text-[#C93322]">
+                    closer
+                  </span>
+                </span>
+
+                <span className="hero-rise flex items-baseline justify-between gap-4">
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                    rain
+                  </span>
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60">(03)</span>
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                    notes
+                  </span>
+                </span>
+
+                <span className="hero-rise flex items-baseline justify-end gap-4 sm:gap-8">
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60">(04)</span>
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                    memory
+                  </span>
                 </span>
               </h1>
 
-              <p className="hero-rise font-sans-ui text-base sm:text-lg text-[#0D2444]/78 leading-relaxed max-w-lg">
-                Midnight film reviews, rain-soaked street journals, Tamil reflections, and hand-built tools—paired with a living risograph print stage.
-              </p>
+              {/* Lower-Left Condensed Editorial Lead + Direct Scroll Links */}
+              <div className="hero-rise max-w-lg space-y-5 pt-2">
+                <p className="font-sans-ui text-base sm:text-lg text-[#111316]/72 leading-[1.45] tracking-tight">
+                  Midnight film reviews, rain-soaked street journals, Tamil reflections, and quiet code notebooks. Every essay lives in transit between memory, print ink, and the next rainy corner.
+                </p>
 
-              <div className="hero-rise pt-2 flex flex-wrap items-center gap-6">
-                <button
-                  type="button"
-                  onClick={() => scrollTo('featured-spotlight')}
-                  className="inline-flex items-center gap-2.5 px-5 py-2.5 bg-[#C93322] text-[#F7F3EB] font-mono-code text-xs font-bold tracking-wide hover:bg-[#0D2444] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span>Read Spotlight</span>
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex flex-wrap items-center gap-5">
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('featured-spotlight')}
+                    className="inline-flex items-center gap-2.5 px-5 py-3 bg-[#111316] text-[#FFFFFF] font-mono-code text-xs font-bold tracking-wide hover:bg-[#C93322] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Read Spotlight</span>
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => scrollTo('all-dispatches')}
-                  className="editorial-link gap-2 font-mono-code text-xs text-[#0D4682] hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span>Explore Complete Index ({posts.length})</span>
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('ink-notes')}
+                    className="editorial-link gap-1.5 font-mono-code text-xs font-bold text-[#111316] hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Ink Generator</span>
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('all-dispatches')}
+                    className="editorial-link gap-1.5 font-mono-code text-xs font-bold text-[#0D4682] hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>All {posts.length} Essays</span>
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Unboxed Folio Index */}
-            <div className="hero-rise flex flex-wrap items-center gap-x-6 gap-y-2 font-mono-code text-xs text-[#0D2444]/65 border-t border-[#0D2444]/12 pt-4 tabular-nums">
-              <span>4 Curated Shelves</span>
-              <span aria-hidden="true">·</span>
-              <span>English &amp; தமிழ்</span>
-              <span aria-hidden="true">·</span>
-              <span>2022–2026 Archive</span>
+            {/* Right Column: Transparent Hand-Drawn Mirror Lady Floating Directly on the Swiss Grid */}
+            <div className="lg:col-span-5 flex items-end justify-center relative">
+              <MirrorPrintStage
+                syncPulse={syncPulse}
+                sharedMotionRef={sharedMotionRef}
+                onPulse={triggerSync}
+                className="lg:h-[580px]"
+              />
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Right Column: Seamless Living Hand-Drawn Risograph Artwork */}
-          <div className="lg:col-span-7 flex items-stretch">
-            <MirrorPrintStage
-              syncPulse={syncPulse}
-              sharedMotionRef={sharedMotionRef}
-              onPulse={triggerSync}
-              className="lg:h-full"
-            />
-          </div>
-          </div>
-        </section>
-      </div>
-
-      {/* REFINED EDITORIAL FOLIO RIBBON */}
+      {/* FULL-BLEED KINETIC PAVEMENT TICKER STITCHING HERO TO SPOTLIGHT */}
       <div
         aria-hidden="true"
-        className="marquee-band py-3.5 border-y border-[#0D2444]/14 overflow-hidden bg-[#EFECE3] text-[#0D2444] select-none"
+        className="marquee-band py-4 border-b-2 border-[#0A0C08] overflow-hidden bg-[#0A0C08] text-[#FFFFFF] select-none"
       >
-        <div className="marquee-track whitespace-nowrap font-mono-code text-xs tracking-[0.22em]">
-          01 · Silver-Screen Criticism &nbsp;◆&nbsp; 02 · Charminar &amp; Old Cities &nbsp;◆&nbsp; 03 · Monsoon Nocturnes &nbsp;◆&nbsp; 04 · Shell &amp; Git Tooling &nbsp;◆&nbsp; 05 · Tamil Sketches &nbsp;◆&nbsp; 01 · Silver-Screen Criticism
+        <div className="marquee-track whitespace-nowrap font-sans-ui font-black text-xl sm:text-3xl tracking-[-0.03em] uppercase">
+          01 SILVER SCREEN &nbsp;&bull;&nbsp; 02 CHARMINAR DUSK &nbsp;&bull;&nbsp; 03 MONSOON MOTHS &nbsp;&bull;&nbsp; 04 GIT HOOKS &nbsp;&bull;&nbsp; 05 தமிழ் NOTES &nbsp;&bull;&nbsp; 01 SILVER SCREEN
         </div>
       </div>
 
-      {/* SPREAD 01: ACID-CHARTREUSE ZINE POSTER SPOTLIGHT */}
+      {/* SPREAD 01: MONOCHROME BLACK & WHITE ZINE POSTER SPOTLIGHT (EDGE-TO-EDGE) */}
       <SpotlightPosterSection
         spotlights={spotlights}
         activeNote={activeNote}
@@ -305,7 +330,7 @@ export function LandingPage({
         onPulse={triggerSync}
       />
 
-      {/* SPREAD 02: SWISS GRID PERSPECTIVES POSTER */}
+      {/* SPREAD 02: SWISS GRID PERSPECTIVES POSTER (EDGE-TO-EDGE) */}
       <PerspectivesPosterSection
         items={curated.featureDispatches}
         totalCount={posts.length}
@@ -313,186 +338,38 @@ export function LandingPage({
         onScrollToIndex={() => scrollTo('all-dispatches')}
       />
 
-      {/* SPREAD 02B: NEO-EXPRESSIONIST SKETCHBOOK WALL BELOW PERSPECTIVES */}
+      {/* SPREAD 03: NEO-EXPRESSIONIST INK WALL & PASTE-TO-IMAGE GENERATOR (EDGE-TO-EDGE) */}
       <SketchbookSpreadSection posts={posts} onOpenPost={onOpenPost} />
 
-      {/* COMPLETE INDEX: ALL POSTS GROUPED BY YEAR */}
-      <section
-        id="all-dispatches"
-        className="py-16 sm:py-24 px-6 sm:px-10 max-w-[1440px] mx-auto border-t border-[#0D2444]/15"
-      >
-        <div className="space-y-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end border-b border-[#0D2444]/15 pb-8">
-            <div className="lg:col-span-6 space-y-2">
-              <span className="font-mono-code text-xs tracking-[0.18em] text-[#C93322]">
-                03. Complete Index
-              </span>
-              <h2 className="font-sans-ui font-extrabold text-3xl sm:text-5xl tracking-tight text-[#0D2444]">
-                All {posts.length} Essays
-              </h2>
-            </div>
-
-            <div className="lg:col-span-6 space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#0D2444]/25 pb-2">
-                <Search className="w-4 h-4 text-[#0D4682] shrink-0" />
-                <input
-                  type="search"
-                  value={inlineQuery}
-                  onChange={(e) => setInlineQuery(e.target.value)}
-                  placeholder="Search essays by film, city, Tamil script, or code..."
-                  aria-label="Filter essays"
-                  className="w-full bg-transparent text-sm text-[#0D2444] placeholder:text-[#0D2444]/45 focus:outline-none"
-                />
-                {inlineQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setInlineQuery('')}
-                    aria-label="Clear filter"
-                    className="text-[#0D2444]/60 hover:text-[#C93322] cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-code text-xs">
-                {SHELF_FILTERS.map((shelf) => {
-                  const active = selectedShelf === shelf.id;
-                  const count =
-                    shelf.id === 'All'
-                      ? posts.length
-                      : posts.filter((p) => p.shelf === shelf.id).length;
-                  return (
-                    <button
-                      key={shelf.id}
-                      type="button"
-                      onClick={() => setSelectedShelf(shelf.id)}
-                      className={`cursor-pointer pb-0.5 tabular-nums transition-colors whitespace-nowrap shrink-0 ${
-                        active
-                          ? 'text-[#C93322] border-b-2 border-[#C93322] font-bold'
-                          : 'text-[#0D2444]/65 hover:text-[#0D4682]'
-                      }`}
-                    >
-                      {shelf.label} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {postsByYear.length === 0 ? (
-            <div className="py-16 text-center space-y-4">
-              <p className="font-display italic text-3xl text-[#0D2444]/75">
-                No essays matched your filter.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedShelf('All');
-                  setInlineQuery('');
-                }}
-                className="editorial-link font-mono-code text-xs text-[#C93322] cursor-pointer"
-              >
-                Show All {posts.length} Essays
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-14">
-              {postsByYear.map(([year, yearPosts]) => (
-                <div key={year} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  <div className="lg:col-span-3 lg:sticky lg:top-24 space-y-1 pb-2 lg:pb-0">
-                    <div className="font-display italic text-5xl sm:text-6xl text-[#C93322] tabular-nums leading-none">
-                      {year}
-                    </div>
-                    <div className="font-mono-code text-xs text-[#0D4682] tabular-nums">
-                      {yearPosts.length} {yearPosts.length === 1 ? 'Essay' : 'Essays'}
-                    </div>
-                  </div>
-
-                  <div
-                    className="lg:col-span-9 border-t border-[#0D2444]/15"
-                    onMouseLeave={() => {
-                      setHoveredPost(null);
-                      setHoverCursor(null);
-                    }}
-                  >
-                    {yearPosts.map((post) => (
-                      <button
-                        key={post.id}
-                        type="button"
-                        onClick={() => onOpenPost(post)}
-                        onMouseEnter={(e) => {
-                          setHoveredPost(post);
-                          setHoverCursor({ x: e.clientX, y: e.clientY });
-                        }}
-                        onMouseMove={(e) => {
-                          setHoverCursor({ x: e.clientX, y: e.clientY });
-                        }}
-                        onFocus={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          setHoveredPost(post);
-                          setHoverCursor({ x: r.left + r.width * 0.65, y: r.top + r.height * 0.5 });
-                        }}
-                        onBlur={() => {
-                          setHoveredPost(null);
-                          setHoverCursor(null);
-                        }}
-                        className="group w-full text-left py-4 sm:py-5 border-b border-[#0D2444]/12 grid grid-cols-12 gap-4 items-baseline hover:bg-[#EFECE3] hover:px-3 transition-all duration-200 cursor-pointer"
-                      >
-                        <div className="col-span-12 sm:col-span-7 space-y-1 min-w-0">
-                          <h3 className="font-sans-ui font-semibold text-lg sm:text-xl tracking-tight text-[#0D2444] group-hover:text-[#C93322] transition-colors">
-                            {post.title}
-                          </h3>
-                          <p className="font-sans-ui text-sm text-[#0D2444]/65 line-clamp-1">
-                            {post.excerpt}
-                          </p>
-                        </div>
-
-                        <span className="hidden sm:block sm:col-span-2 font-mono-code text-xs text-[#0D4682] truncate">
-                          {post.shelf.split(' ')[0]}
-                        </span>
-
-                        <span className="col-span-8 sm:col-span-2 font-mono-code text-xs text-[#0D2444]/60 tabular-nums">
-                          {post.date}
-                        </span>
-
-                        <span className="col-span-4 sm:col-span-1 flex justify-end items-center gap-1.5 font-mono-code text-xs text-[#0D2444]/60 tabular-nums">
-                          <span>{post.readingTimeMinutes}m</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-[#C93322] opacity-60 group-hover:opacity-100 transition-opacity" />
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      {/* SPREAD 04: SWISS EXHIBITION POSTER — HORIZONTAL SCROLL OF VERTICAL TITLES */}
+      <AllEssaysPosterSection
+        posts={posts}
+        onOpenPost={onOpenPost}
+        onOpenArchive={onOpenArchive}
+      />
 
       {/* CLEAN COLOPHON FOOTER */}
-      <footer className="py-12 sm:py-16 px-6 sm:px-10 max-w-[1440px] mx-auto border-t border-[#0D2444]/15 flex flex-wrap items-center justify-between gap-6">
-        <div className="space-y-1">
-          <p className="font-mono-code text-xs text-[#0D4682]">
-            IN TRANSIT · Essays on Cinema, Monsoon &amp; Memory
-          </p>
-          <p className="font-display italic text-lg text-[#0D2444]/80">
-            {posts.length} markdown essays collected from 2022 to 2026.
-          </p>
+      <footer className="w-full bg-[#0A0C08] text-[#FFFFFF] border-t-2 border-[#0A0C08]">
+        <div className="w-full max-w-[1600px] mx-auto py-12 sm:py-16 px-5 sm:px-10 flex flex-wrap items-center justify-between gap-6">
+          <div className="space-y-1">
+            <p className="font-sans-ui font-black text-2xl sm:text-4xl tracking-[-0.04em] uppercase text-[#FFFFFF]">
+              IN TRANSIT · 2022–2026
+            </p>
+            <p className="font-display italic text-lg text-[#FFFFFF]/80">
+              {posts.length} markdown essays on cinema, monsoon &amp; memory.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenArchive('All')}
+            className="inline-flex items-center gap-2 px-5 py-3 bg-[#F21B0D] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer"
+          >
+            <span>Open Full-Screen Archive Ledger</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onOpenArchive('All')}
-          className="editorial-link gap-2 font-mono-code text-xs text-[#C93322] hover:text-[#0D2444] cursor-pointer"
-        >
-          <span>Open Full-Screen Archive Ledger</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
       </footer>
-
-      <PostInkSketchPopup post={hoveredPost} cursor={hoverCursor} />
     </div>
   );
 }

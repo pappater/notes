@@ -171,72 +171,7 @@ export default function App() {
   }, [posts, openPostId]);
 
   return (
-    <div className="min-h-dvh w-full relative bg-[#F7F3EB] text-[#0D2444] selection:bg-[#E3C124] selection:text-[#0D2444]">
-      {/* Refined Three-Zone Top Bar */}
-      {!openedPost && (
-        <header
-          className={`fixed top-0 inset-x-0 z-30 backdrop-blur-md border-b border-[#0D2444]/12 ${
-            activeView === 'home' ? 'bg-[#FFFFFF]/92' : 'bg-[#F7F3EB]/92'
-          }`}
-        >
-          <div className="max-w-[1440px] mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-8">
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavigateView('home');
-              }}
-              className="font-sans-ui font-extrabold text-base tracking-tight text-[#0D2444] hover:text-[#C93322] transition-colors whitespace-nowrap shrink-0"
-            >
-              IN TRANSIT
-            </a>
-
-            <nav aria-label="Primary sections" className="hidden md:flex items-center gap-7 text-sm font-medium text-[#0D2444]/72">
-              <button
-                type="button"
-                onClick={() => scrollToSection('featured-spotlight')}
-                className="hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Spotlight
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('four-perspectives')}
-                className="hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Perspectives
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('all-dispatches')}
-                className="hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Essays
-              </button>
-              <button
-                type="button"
-                onClick={() => handleNavigateView('home')}
-                className={`hover:text-[#C93322] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeView === 'home' ? 'text-[#0D2444] font-semibold' : ''
-                }`}
-              >
-                Journal
-              </button>
-            </nav>
-
-            <div className="flex items-center shrink-0">
-              <button
-                type="button"
-                onClick={() => handleNavigateView('archive', 'All')}
-                className="px-4 py-2 text-xs font-mono-code font-bold tracking-wide bg-[#0D2444] text-[#F7F3EB] hover:bg-[#C93322] transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
-              >
-                Index ({posts.length})
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-
+    <div className="min-h-dvh w-full relative bg-[#FFFFFF] text-[#0A0C08] selection:bg-[#F21B0D] selection:text-[#FFFFFF]">
       {/* Main View Router */}
       <main className="relative z-10">
         <AnimatePresence mode="wait">

@@ -449,9 +449,6 @@ export function MirrorPrintStage({
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
 
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, width, height);
-
       for (const m of ambientMotes) {
         if (!reducedMotion) {
           m.x += (m.vx + Math.sin(elapsed + m.phase) * 0.004 + ptr.sx * 0.008) * dt;
@@ -508,6 +505,12 @@ export function MirrorPrintStage({
         ctx.save();
         ctx.translate(originX, originY);
         ctx.scale(scale, scale);
+
+        // Crisp pure-white mirror glass surface so reflection stands cleanly apart from grid lines
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(450, 210, 204, 304, 42);
+        ctx.fill();
 
         const yx = (-ptr.sx * 10 + Math.sin(elapsed * 0.85) * 4.2) * misprintMult - pulseShift * 0.6 + boilX * 0.5;
         const yy = (-ptr.sy * 7 + breathe * 3.0) * misprintMult + boilY * 0.5;
@@ -658,10 +661,10 @@ export function MirrorPrintStage({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onPointerDown={handlePointerDown}
-      className={`relative w-full h-full min-h-[460px] lg:min-h-[600px] bg-[#FFFFFF] overflow-hidden select-none cursor-crosshair ${className}`}
+      className={`relative w-full h-full min-h-[440px] lg:min-h-[580px] bg-transparent overflow-hidden select-none cursor-crosshair ${className}`}
     >
       {fallbackImageOnly ? (
-        <div className="relative z-10 w-full h-full flex items-center justify-center p-2 bg-[#FFFFFF]">
+        <div className="relative z-10 w-full h-full flex items-center justify-center p-2 bg-transparent">
           <img
             src={resolvedUrl}
             alt="Hand-drawn risograph illustration of a figure holding a red mirror"

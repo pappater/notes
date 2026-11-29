@@ -13,10 +13,10 @@ interface InkControls {
 }
 
 const DEFAULT_CONTROLS: InkControls = {
-  intensity: 0.92,
-  density: 7,
+  intensity: 0.94,
+  density: 8,
   grit: 5,
-  hatch: 6,
+  hatch: 7,
   chaos: 5,
   strokeWeight: 2.6,
   paper: '#FFFFFF',
@@ -40,7 +40,7 @@ const STOPWORDS = new Set([
   'their', 'them', 'then', 'there', 'these', 'they', 'thing', 'things', 'think',
   'this', 'those', 'though', 'through', 'today', 'under', 'until', 'very', 'water',
   'what', 'when', 'where', 'which', 'while', 'with', 'within', 'without', 'would',
-  'your', 'yours', 'myself', 'itself', 'only', 'even', 'back', 'even', 'been',
+  'your', 'yours', 'myself', 'only', 'even', 'back', 'been', 'were', 'have', 'here',
 ]);
 
 function hashText(str: string): number {
@@ -77,8 +77,10 @@ type DrawnMotif =
 
 interface AnalyzedNotes {
   headline: string;
+  subHeadline: string;
   keywords: string[];
   crossedWords: string[];
+  clauses: string[];
   tamilTokens: string[];
   numbers: string[];
   fragment: string;
@@ -93,6 +95,7 @@ function analyzeBlogText(raw: string): AnalyzedNotes {
     .replace(/```[\s\S]*?```/g, ' CODE ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*_`>#]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 
   const lines = raw
@@ -101,13 +104,21 @@ function analyzeBlogText(raw: string): AnalyzedNotes {
     .map((l) => l.replace(/^[#*\-\s>]+/, '').trim())
     .filter(Boolean);
 
-  const rawTitle = (lines[0] || 'IN TRANSIT').slice(0, 32).toUpperCase();
-  const headline = rawTitle.length > 22 ? rawTitle.split(/\s+/).slice(0, 3).join(' ') : rawTitle;
+  const rawTitle = (lines[0] || 'IN TRANSIT').toUpperCase();
+  const headlineWords = rawTitle.split(/\s+/);
+  const headline = headlineWords.slice(0, 3).join(' ').slice(0, 26);
+  const subHeadline =
+    headlineWords.slice(3, 7).join(' ').slice(0, 28) ||
+    (lines[1] || 'MARGIN NOTES').toUpperCase().slice(0, 26);
 
-  const tamilMatches = Array.from(new Set(cleaned.match(/[\u0B80-\u0BFF]+/g) || [])).slice(0, 4);
+  const tamilMatches = Array.from(new Set(cleaned.match(/[\u0B80-\u0BFF]+/g) || [])).slice(0, 6);
   const numberMatches = Array.from(
-    new Set((cleaned.match(/\b\d+(?:\/\d+)?(?:\s*(?:KMPH|MIN|%|RS|WDS))?\b/gi) || []).map((n) => n.toUpperCase()))
-  ).slice(0, 4);
+    new Set(
+      (cleaned.match(/\b\d+(?:\/\d+)?(?:\s*(?:KMPH|MIN|%|RS|WDS))?\b/gi) || []).map((n) =>
+        n.toUpperCase()
+      )
+    )
+  ).slice(0, 6);
 
   const tokens = (cleaned.match(/[A-Za-z][A-Za-z'-]{2,}/g) || []).map((w) => w.toUpperCase());
   const freq = new Map<string, number>();
@@ -120,13 +131,41 @@ function analyzeBlogText(raw: string): AnalyzedNotes {
     .sort((a, b) => b[1] - a[1])
     .map(([w]) => w);
 
-  const keywords = ranked.slice(0, 10);
-  while (keywords.length < 6) {
-    keywords.push(['TRANSIT', 'MEMORY', 'NOCTURNE', 'SILENCE', 'SHADOW', 'INK'][keywords.length]);
+  const fallbackWords = [
+    'TRANSIT', 'MEMORY', 'NOCTURNE', 'SILENCE', 'SHADOW', 'INK', 'SCREEN', 'RAIN',
+    'WIRE', 'STREET', 'HALF-LIGHT', 'THOUGHT', 'PAPER', 'PULSE', 'ARCHIVE', 'DUSK',
+  ];
+  const keywords = [...ranked.slice(0, 16)];
+  while (keywords.length < 16) {
+    keywords.push(fallbackWords[keywords.length % fallbackWords.length]);
   }
 
-  const crossedWords = ranked.slice(2, 6);
-  if (crossedWords.length < 3) crossedWords.push('DRAFT', 'ERASURE', 'NOISE');
+  const crossedWords = ranked.slice(1, 6);
+  while (crossedWords.length < 4) {
+    crossedWords.push(['ERASURE', 'CUT OFF', 'NOISE', 'DRAFT'][crossedWords.length]);
+  }
+
+  // Pull real 3-6 word snippets straight out of the pasted sentences for dense margin storytelling
+  const sentences = cleaned
+    .split(/(?<=[.!?,;—])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 12);
+
+  const clauses = sentences
+    .slice(0, 8)
+    .map((s) => s.split(/\s+/).slice(0, 5).join(' ').toUpperCase());
+  while (clauses.length < 6) {
+    clauses.push(
+      [
+        'NOTHING TRULY LOST',
+        'STAYS IN TRANSIT',
+        'WHITE LIGHT & RAIN',
+        'HALF REMEMBERED REEL',
+        'QUIET MARGIN SCRIBBLE',
+        'INK BEFORE THOUGHT',
+      ][clauses.length]
+    );
+  }
 
   const hay = cleaned.toLowerCase();
   const matched: DrawnMotif[] = [];
@@ -140,23 +179,24 @@ function analyzeBlogText(raw: string): AnalyzedNotes {
   if (/(bike|road|kmph|highway|drive|ride|wheel|trip)/.test(hay)) matched.push('bike');
   if (/(ghost|death|bones|skull|pain|ache|fear)/.test(hay)) matched.push('skull');
 
-  const fallbackPool: DrawnMotif[] = ['figure', 'cinema', 'moths', 'skull', 'arch', 'cat'];
+  const fallbackPool: DrawnMotif[] = ['figure', 'cinema', 'moths', 'skull', 'arch', 'cat', 'pigeon', 'snail'];
   for (const m of fallbackPool) {
     if (!matched.includes(m)) matched.push(m);
   }
 
-  const sentences = cleaned.split(/(?<=[.!?])\s+/).filter((s) => s.length > 18);
-  const fragment = (sentences[0] || cleaned || 'UNFILTERED INK NOTES').slice(0, 68);
+  const fragment = (sentences[0] || cleaned || 'UNFILTERED INK NOTES').slice(0, 74);
 
   return {
     headline: headline || 'UNFILTERED INK',
+    subHeadline,
     keywords,
     crossedWords,
+    clauses,
     tamilTokens: tamilMatches,
-    numbers: numberMatches.length ? numberMatches : ['66', '3/4', '1/4'],
+    numbers: numberMatches.length ? numberMatches : ['66', '3/4', '1/4', '120'],
     fragment,
     primaryMotif: matched[0] || 'figure',
-    secondaryMotifs: matched.slice(1, 5),
+    secondaryMotifs: matched.slice(1, 6),
     wordCount: tokens.length,
   };
 }
@@ -170,15 +210,16 @@ function inkLine(
   grit: number,
   rand: () => number
 ) {
-  const segs = Math.max(3, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 28));
-  const amp = grit * 0.68;
+  const segs = Math.max(3, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 26));
+  const amp = grit * 0.65;
   ctx.beginPath();
   ctx.moveTo(x1 + (rand() - 0.5) * amp * 0.4, y1 + (rand() - 0.5) * amp * 0.4);
   for (let i = 1; i < segs; i++) {
     const t = i / segs;
-    const jx = (rand() - 0.5) * amp;
-    const jy = (rand() - 0.5) * amp;
-    ctx.lineTo(x1 + (x2 - x1) * t + jx, y1 + (y2 - y1) * t + jy);
+    ctx.lineTo(
+      x1 + (x2 - x1) * t + (rand() - 0.5) * amp,
+      y1 + (y2 - y1) * t + (rand() - 0.5) * amp
+    );
   }
   ctx.lineTo(x2 + (rand() - 0.5) * amp * 0.4, y2 + (rand() - 0.5) * amp * 0.4);
   ctx.stroke();
@@ -253,6 +294,63 @@ function drawCrown(
   }
 }
 
+function drawWatchingEye(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  paperColor: string,
+  inkColor: string,
+  grit: number,
+  rand: () => number
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = paperColor;
+  ctx.strokeStyle = inkColor;
+  ctx.beginPath();
+  ctx.moveTo(-48, 0);
+  ctx.quadraticCurveTo(0, -32, 48, 0);
+  ctx.quadraticCurveTo(0, 32, -48, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  inkCircle(ctx, 0, 0, 12, grit, rand);
+  ctx.fillStyle = inkColor;
+  ctx.beginPath();
+  ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = -2; i <= 2; i++) {
+    inkLine(ctx, i * 16, -16, i * 19, -28, grit, rand);
+    inkLine(ctx, i * 16, 16, i * 19, 28, grit, rand);
+  }
+  ctx.restore();
+}
+
+function drawRaisedHand(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  grit: number,
+  rand: () => number
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  const pts: [number, number][] = [
+    [-34, 48], [-38, -26], [-22, -28], [-14, 14],
+    [-4, -38], [10, -36], [12, 12],
+    [24, -32], [38, -26], [30, 18],
+    [52, -10], [62, -2], [38, 48], [-34, 48],
+  ];
+  for (let i = 0; i < pts.length - 1; i++) {
+    inkLine(ctx, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], grit, rand);
+  }
+  ctx.restore();
+}
+
 function drawHatchBlock(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -283,6 +381,7 @@ function drawMotif(
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
+  ctx.strokeStyle = inkColor;
 
   if (motif === 'figure') {
     ctx.fillStyle = inkColor;
@@ -301,7 +400,6 @@ function drawMotif(
     ctx.closePath();
     ctx.fill();
 
-    // Negative cutouts (eyes + cross chest)
     ctx.fillStyle = paperColor;
     ctx.beginPath();
     ctx.arc(-14, -78, 10, 0, Math.PI * 2);
@@ -452,7 +550,6 @@ function drawMotif(
     inkLine(ctx, 4, 18, -14, -26, grit, rand);
     inkLine(ctx, -120, 48, 124, 48, grit, rand);
   } else {
-    // Skull / Mask fallback
     ctx.fillStyle = paperColor;
     ctx.fillRect(-74, -68, 148, 136);
     inkRect(ctx, -74, -68, 148, 136, grit, rand);
@@ -490,12 +587,11 @@ function renderInkNotesCanvas(
   ctx.fillStyle = controls.paper;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle grain texture proportional to grit
   if (controls.grit > 0) {
-    ctx.fillStyle = `rgba(11, 13, 8, ${(0.015 + controls.grit * 0.004).toFixed(3)})`;
-    const specks = Math.round(controls.grit * 110);
+    ctx.fillStyle = `rgba(11, 13, 8, ${(0.018 + controls.grit * 0.0045).toFixed(3)})`;
+    const specks = Math.round(controls.grit * 150);
     for (let i = 0; i < specks; i++) {
-      ctx.fillRect(rand() * W, rand() * H, 1.5, 1.5);
+      ctx.fillRect(rand() * W, rand() * H, 1.8, 1.8);
     }
   }
 
@@ -505,169 +601,277 @@ function renderInkNotesCanvas(
   ctx.lineJoin = 'round';
   ctx.lineWidth = controls.strokeWeight;
 
-  // Architectural framing & jagged divider bars
-  inkLine(ctx, 24, 34, W - 28, 30, controls.grit, rand);
-  inkLine(ctx, 114, 36, 112 + (rand() - 0.5) * 16, 360, controls.grit, rand);
-  inkLine(ctx, 376, 36, 378 + (rand() - 0.5) * 16, 310, controls.grit, rand);
-  inkLine(ctx, 830, 32, 826 + (rand() - 0.5) * 18, 330, controls.grit, rand);
+  // === DENSE 9-ZONE ARCHITECTURAL SKELETON (NO EMPTY VOIDS) ===
+  inkLine(ctx, 18, 22, W - 20, 18, controls.grit, rand);
+  inkLine(ctx, 118, 24, 114, 344, controls.grit, rand);
+  inkLine(ctx, 366, 22, 370, 326, controls.grit, rand);
+  inkLine(ctx, 814, 20, 810, 356, controls.grit, rand);
+  inkLine(ctx, 122, 112, 362, 108, controls.grit, rand);
 
-  // Numbered stamp box top-center-left
-  ctx.lineWidth = controls.strokeWeight * 0.85;
-  inkRect(ctx, 396, 48, 54, 46, controls.grit, rand);
-  ctx.font = 'bold 24px "JetBrains Mono", monospace';
-  ctx.fillStyle = inkColor;
-  ctx.fillText(String(analysis.wordCount || 66).slice(0, 3), 406, 80);
+  // ZONE 1: Top-Left Cross, Angled Clause & Capped Margin Head
+  ctx.lineWidth = controls.strokeWeight * 1.45;
+  inkLine(ctx, 56, 46, 56, 126, controls.grit, rand);
+  inkLine(ctx, 26, 78, 86, 78, controls.grit, rand);
+  ctx.lineWidth = controls.strokeWeight;
 
-  // Headline scrawled bold top-center
   ctx.save();
-  const hTilt = ((rand() - 0.5) * controls.chaos * 1.4 * Math.PI) / 180;
-  ctx.translate(480, 82);
-  ctx.rotate(hTilt);
-  ctx.font = '900 34px "Archivo", "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(analysis.headline, 0, 0);
-  inkLine(ctx, -6, 12, Math.min(440, analysis.headline.length * 22), 8, controls.grit, rand);
+  ctx.translate(22, 154);
+  ctx.rotate(-0.18);
+  ctx.font = 'bold 13px "Space Mono", monospace';
+  ctx.fillText(analysis.clauses[0]?.slice(0, 18) || 'MARGIN NOTE', 0, 0);
+  ctx.fillText(analysis.numbers[0] || '01', 0, 18);
   ctx.restore();
 
-  // Signature cross top-left
-  ctx.lineWidth = controls.strokeWeight * 1.5;
-  inkLine(ctx, 56, 56, 56, 134, controls.grit, rand);
-  inkLine(ctx, 28, 86, 86, 86, controls.grit, rand);
+  // Capped head left profile
+  inkCircle(ctx, 64, 234, 24, controls.grit, rand);
+  inkLine(ctx, 40, 224, 102, 224, controls.grit, rand);
+  inkCircle(ctx, 54, 232, 4, controls.grit, rand);
+  inkCircle(ctx, 72, 232, 4, controls.grit, rand);
+  ctx.save();
+  ctx.translate(22, 316);
+  ctx.rotate(-0.08);
+  ctx.font = 'bold 15px "Space Mono", monospace';
+  ctx.fillText(analysis.keywords[0] || 'TRANSIT', 0, 0);
+  ctx.restore();
 
-  // Primary centerpiece motif
+  // ZONE 2: Upper-Left Framed Card (Pulled Clauses + Secondary Motif + Heavy Scribble Bar)
+  inkRect(ctx, 134, 124, 214, 118, controls.grit, rand);
+  ctx.font = 'bold 14px "Space Mono", monospace';
+  ctx.fillText((analysis.clauses[1] || 'STAYS IN TRANSIT').slice(0, 22), 144, 152);
+  ctx.fillText((analysis.clauses[2] || 'MEMORY REEL').slice(0, 22), 144, 174);
+  ctx.font = '900 28px "Archivo", sans-serif';
+  ctx.fillText(analysis.keywords[1]?.slice(0, 10) || 'ARCHIVE', 148, 224);
+  drawCrown(ctx, 242, 76, 0.72, controls.grit, rand);
+  ctx.fillStyle = inkColor;
+  ctx.fillRect(132, 256, 216, 22);
+  drawHatchBlock(ctx, 136, 286, 208, 30, 5 + Math.floor(controls.hatch * 0.5), controls.grit, rand);
+
+  // ZONE 3: Top-Center Giant Headline, Boxed Stat & Ladder Tracks
+  inkRect(ctx, 386, 36, 54, 46, controls.grit, rand);
+  ctx.font = 'bold 22px "Space Mono", monospace';
+  ctx.fillText(String(analysis.wordCount || 66).slice(0, 3), 394, 68);
+
+  ctx.save();
+  ctx.translate(456, 74);
+  ctx.rotate(((rand() - 0.5) * controls.chaos * 1.1 * Math.PI) / 180);
+  ctx.font = '900 34px "Archivo", sans-serif';
+  ctx.fillText(analysis.headline, 0, 0);
+  inkLine(ctx, -4, 12, Math.min(340, analysis.headline.length * 22), 8, controls.grit, rand);
+  ctx.restore();
+
+  // Ladder bars & boxed pull phrase
+  inkLine(ctx, 392, 136, 650, 126, controls.grit, rand);
+  inkLine(ctx, 394, 178, 650, 168, controls.grit, rand);
+  for (let b = 0; b < 5; b++) {
+    inkLine(ctx, 420 + b * 48, 134, 418 + b * 48, 174, controls.grit, rand);
+  }
+  ctx.font = 'bold 16px "Space Mono", monospace';
+  ctx.fillText(analysis.subHeadline.slice(0, 24), 406, 214);
+  inkCircle(ctx, 514, 208, 28, controls.grit, rand);
+
+  // Diagonal X box upper-left-mid
+  inkRect(ctx, 146, 336, 86, 86, controls.grit, rand);
+  inkLine(ctx, 150, 340, 228, 418, controls.grit, rand);
+  inkLine(ctx, 228, 340, 150, 418, controls.grit, rand);
+  inkLine(ctx, 244, 338, 318, 338, controls.grit, rand);
+  inkLine(ctx, 318, 338, 280, 420, controls.grit, rand);
+  inkLine(ctx, 280, 420, 244, 338, controls.grit, rand);
+
+  // ZONE 4: Top-Right Wire, Raised Open Hand & Stats
+  inkLine(ctx, 834, 72, 1178, 74, controls.grit, rand);
+  for (let d = 0; d < 6; d++) {
+    ctx.beginPath();
+    ctx.arc(854 + d * 48, 72, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawRaisedHand(ctx, 974, 152, 0.92, controls.grit, rand);
+  ctx.font = 'bold 16px "Space Mono", monospace';
+  analysis.numbers.slice(0, 3).forEach((num, idx) => {
+    const nx = 1054;
+    const ny = 52 + idx * 42;
+    ctx.fillText(num, nx, ny);
+    inkCircle(ctx, nx + 24, ny - 5, 21, controls.grit, rand);
+  });
+  ctx.font = '900 20px "Archivo", sans-serif';
+  ctx.fillText(analysis.keywords[2]?.slice(0, 11) || 'NIGHT', 1044, 198);
+
+  // ZONE 5: Mid-Left Skeletal Figure + Crown + Rib Hatching
+  ctx.font = 'bold 16px "Space Mono", monospace';
+  ctx.fillText((analysis.clauses[3] || 'NOCTURNE').slice(0, 14), 18, 378);
+  ctx.fillText(analysis.keywords[3]?.slice(0, 12) || 'SILENCE', 18, 400);
+  drawCrown(ctx, 134, 444, 0.95, controls.grit, rand);
+  inkCircle(ctx, 134, 514, 32, controls.grit, rand);
+  inkRect(ctx, 106, 548, 56, 76, controls.grit, rand);
+  drawHatchBlock(ctx, 114, 558, 40, 56, 4, controls.grit, rand);
+  inkLine(ctx, 116, 624, 102, 682, controls.grit, rand);
+  inkLine(ctx, 152, 624, 168, 682, controls.grit, rand);
+
+  // ZONE 6: Central Monumental Primary Motif + Halo + Crossed Strike-throughs
+  drawCrown(ctx, 566, 266, 1.12, controls.grit, rand);
+  for (let r = -2; r <= 2; r++) {
+    inkLine(ctx, 566 + r * 28, 306, 566 + r * 34, 282, controls.grit, rand);
+  }
   ctx.lineWidth = controls.strokeWeight * 1.15;
   drawMotif(
     ctx,
     analysis.primaryMotif,
-    572,
-    436,
-    1.18,
+    566,
+    466,
+    1.22,
     controls.paper,
     inkColor,
     controls.grit,
     rand
   );
+  ctx.lineWidth = controls.strokeWeight;
 
-  // Crown floating above primary motif or corner
-  ctx.lineWidth = controls.strokeWeight * 1.05;
-  drawCrown(ctx, 572, 232, 1.05, controls.grit, rand);
-  if (controls.density >= 4) {
-    drawCrown(ctx, 224, 152, 0.9, controls.grit, rand);
-  }
-  if (controls.density >= 7) {
-    drawCrown(ctx, 926, 650, 1.1, controls.grit, rand);
+  // Crossed-out central banner right above figure
+  ctx.save();
+  ctx.translate(488, 326);
+  ctx.rotate(0.16);
+  ctx.font = '900 22px "Archivo", sans-serif';
+  ctx.fillText(analysis.crossedWords[0] || 'DRAFT', 0, 0);
+  inkLine(ctx, -10, -8, 136, -12, controls.grit, rand);
+  inkLine(ctx, -6, 0, 132, -4, controls.grit, rand);
+  ctx.restore();
+
+  // ZONE 7: Mid-Right Portrait Box + Skull/Animal Motif + Coiled Spring + Tamil
+  drawMotif(
+    ctx,
+    analysis.secondaryMotifs[0] || 'skull',
+    928,
+    316,
+    0.78,
+    controls.paper,
+    inkColor,
+    controls.grit,
+    rand
+  );
+  inkRect(ctx, 824, 434, 192, 186, controls.grit, rand);
+  drawMotif(
+    ctx,
+    analysis.secondaryMotifs[1] || 'cinema',
+    920,
+    522,
+    0.72,
+    controls.paper,
+    inkColor,
+    controls.grit,
+    rand
+  );
+  // Coiled spring right margin
+  for (let s = 0; s < 5; s++) {
+    inkCircle(ctx, 1044, 466 + s * 32, 16, controls.grit, rand);
   }
 
-  // Secondary motifs anchored around perimeter based on density
-  const secondarySlots: [number, number, number][] = [
-    [244, 240, 0.72],
-    [988, 180, 0.74],
-    [212, 654, 0.76],
-    [966, 540, 0.74],
+  // Tamil script block or dense stacked keywords on right margin
+  if (analysis.tamilTokens.length > 0) {
+    analysis.tamilTokens.slice(0, 3).forEach((tok, idx) => {
+      ctx.font = '900 22px "Archivo", sans-serif';
+      ctx.fillText(tok, 1044, 246 + idx * 32);
+    });
+  } else {
+    ctx.font = '900 20px "Archivo", sans-serif';
+    ctx.fillText(analysis.keywords[4]?.slice(0, 10) || 'MEMORY', 1054, 250);
+    ctx.fillText(analysis.keywords[5]?.slice(0, 10) || 'ECHO', 1054, 280);
+  }
+
+  // ZONE 8: Bottom-Left Snail/Bike Motif + Arrow + Footer Margin Stamp
+  drawMotif(
+    ctx,
+    analysis.secondaryMotifs[2] || 'snail',
+    240,
+    686,
+    0.82,
+    controls.paper,
+    inkColor,
+    controls.grit,
+    rand
+  );
+  ctx.font = 'bold 14px "Space Mono", monospace';
+  ctx.fillText((analysis.clauses[4] || 'IN TRANSIT').slice(0, 24), 28, 728);
+  inkLine(ctx, 330, 696, 404, 678, controls.grit, rand);
+  inkLine(ctx, 388, 670, 404, 678, controls.grit, rand);
+  inkLine(ctx, 390, 690, 404, 678, controls.grit, rand);
+
+  // ZONE 9: Bottom-Center Watching Eye + Crossed-Out Tag + Bottom-Right Black Profile
+  drawWatchingEye(ctx, 704, 594, 0.92, controls.paper, inkColor, controls.grit, rand);
+
+  ctx.font = '900 28px "Archivo", sans-serif';
+  ctx.fillText(analysis.keywords[6]?.slice(0, 11) || 'MEMORY', 428, 646);
+  inkLine(ctx, 422, 636, 616, 632, controls.grit, rand);
+
+  ctx.font = 'bold 18px "Space Mono", monospace';
+  ctx.fillText((analysis.clauses[5] || 'QUIET NOTES').slice(0, 20), 626, 528);
+
+  // Bottom-Right Black Profile Head with teeth cutout + floating crown
+  drawCrown(ctx, 926, 656, 0.85, controls.grit, rand);
+  ctx.fillStyle = inkColor;
+  ctx.beginPath();
+  ctx.moveTo(956, 756);
+  ctx.bezierCurveTo(956, 690, 1018, 652, 1084, 654);
+  ctx.bezierCurveTo(1148, 656, 1184, 686, 1186, 722);
+  ctx.lineTo(1134, 726);
+  ctx.lineTo(1168, 756);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = controls.paper;
+  ctx.beginPath();
+  ctx.ellipse(1100, 688, 12, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(1054, 720, 92, 14);
+  ctx.strokeStyle = inkColor;
+  for (let t = 0; t < 4; t++) {
+    inkLine(ctx, 1072 + t * 18, 720, 1072 + t * 18, 734, controls.grit, rand);
+  }
+
+  // Extra Density-Controlled Scattered Extracted Words & Cross-Hatches
+  const extraSpots: [number, number][] = [
+    [664, 126], [388, 280], [662, 314], [250, 496],
+    [762, 410], [428, 704], [644, 694], [818, 718],
+    [24, 502], [1048, 368],
   ];
-  const secondaryCount = Math.min(4, Math.max(1, Math.floor((controls.density + 1) / 2.5)));
-  for (let i = 0; i < secondaryCount; i++) {
-    const [sx, sy, sc] = secondarySlots[i];
-    const motif = analysis.secondaryMotifs[i % analysis.secondaryMotifs.length] || 'skull';
-    ctx.lineWidth = controls.strokeWeight;
-    drawMotif(ctx, motif, sx, sy, sc, controls.paper, inkColor, controls.grit, rand);
-  }
-
-  // Cross-hatch blackout bars & scribbles
-  const hatchCount = Math.round(controls.hatch * 0.9);
-  const hatchZones: [number, number, number, number][] = [
-    [136, 294, 204, 28],
-    [400, 154, 210, 44],
-    [852, 260, 168, 26],
-    [420, 622, 190, 22],
-    [660, 318, 130, 34],
-    [44, 420, 110, 24],
-    [1010, 412, 148, 28],
-    [26, 560, 104, 30],
-    [760, 690, 160, 26],
-  ];
-  for (let i = 0; i < Math.min(hatchCount, hatchZones.length); i++) {
-    const [hx, hy, hw, hh] = hatchZones[i];
-    ctx.lineWidth = controls.strokeWeight * 0.9;
-    if (i % 3 === 0) {
-      drawHatchBlock(ctx, hx, hy, hw, hh, 5 + Math.floor(controls.hatch * 0.6), controls.grit, rand);
-    } else {
-      for (let k = 0; k < 4; k++) {
-        const vx = hx + (k / 3) * hw;
-        inkLine(ctx, vx, hy, vx + (rand() - 0.5) * 6, hy + hh, controls.grit, rand);
-      }
-      inkLine(ctx, hx - 8, hy + hh * 0.5, hx + hw + 8, hy + hh * 0.5, controls.grit, rand);
-    }
-  }
-
-  // Density-controlled extracted keywords & crossed-out marginalia
-  const wordSpots: [number, number][] = [
-    [34, 192],
-    [146, 98],
-    [144, 466],
-    [682, 132],
-    [872, 86],
-    [1044, 346],
-    [652, 558],
-    [392, 682],
-    [34, 734],
-    [1018, 692],
-  ];
-  const wordLimit = Math.min(wordSpots.length, Math.max(3, controls.density));
+  const wordLimit = Math.min(extraSpots.length, controls.density);
   for (let i = 0; i < wordLimit; i++) {
-    const word = analysis.keywords[i % analysis.keywords.length];
-    const [wx, wy] = wordSpots[i];
-    const rot = ((rand() - 0.5) * controls.chaos * 4.2 * Math.PI) / 180;
+    const word = analysis.keywords[(i + 7) % analysis.keywords.length];
+    const [wx, wy] = extraSpots[i];
+    const rot = ((rand() - 0.5) * controls.chaos * 3.8 * Math.PI) / 180;
     ctx.save();
     ctx.translate(wx, wy);
     ctx.rotate(rot);
     ctx.fillStyle = inkColor;
-    ctx.font =
-      i % 2 === 0
-        ? '900 22px "Archivo", "Plus Jakarta Sans", sans-serif'
-        : 'bold 16px "JetBrains Mono", monospace';
+    ctx.font = i % 2 === 0 ? '900 20px "Archivo", sans-serif' : 'bold 14px "Space Mono", monospace';
     ctx.fillText(word, 0, 0);
-
-    // Strike out some words matching Basquiat erasure style
-    if (i < Math.ceil(controls.hatch * 0.45)) {
-      const mW = ctx.measureText(word).width + 14;
-      ctx.lineWidth = controls.strokeWeight * 0.95;
-      inkLine(ctx, -6, -6, mW, -9, controls.grit, rand);
-      inkLine(ctx, -4, -2, mW - 4, -5, controls.grit, rand);
+    if (i < Math.ceil(controls.hatch * 0.5)) {
+      const mW = ctx.measureText(word).width + 10;
+      inkLine(ctx, -4, -6, mW, -8, controls.grit, rand);
     }
     ctx.restore();
   }
 
-  // Render extracted Tamil tokens prominently if pasted text has Tamil
-  analysis.tamilTokens.forEach((tok, idx) => {
-    ctx.save();
-    ctx.translate(868 + (idx % 2) * 140, 396 + Math.floor(idx / 2) * 44);
-    ctx.rotate(((rand() - 0.5) * controls.chaos * 2.5 * Math.PI) / 180);
-    ctx.font = '900 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillStyle = inkColor;
-    ctx.fillText(tok, 0, 0);
-    ctx.restore();
-  });
+  // Additional Hatch Scratches across any mid-space gaps proportional to Cross-Hatch slider
+  const hatchZones: [number, number, number, number][] = [
+    [666, 250, 120, 26],
+    [256, 560, 112, 24],
+    [640, 718, 146, 22],
+    [826, 396, 152, 22],
+    [390, 562, 92, 26],
+    [1048, 608, 122, 22],
+  ];
+  const hatchLimit = Math.min(hatchZones.length, Math.round(controls.hatch * 0.6));
+  for (let i = 0; i < hatchLimit; i++) {
+    const [hx, hy, hw, hh] = hatchZones[i];
+    drawHatchBlock(ctx, hx, hy, hw, hh, 5, controls.grit, rand);
+  }
 
-  // Render numbers & pull-quote fragment at bottom strip
-  ctx.save();
-  ctx.fillStyle = inkColor;
-  ctx.font = 'bold 15px "JetBrains Mono", monospace';
-  analysis.numbers.forEach((num, idx) => {
-    const nx = 1040;
-    const ny = 122 + idx * 34;
-    ctx.fillText(num, nx, ny);
-    inkCircle(ctx, nx + 18, ny - 5, 20, controls.grit, rand);
-  });
-  ctx.restore();
-
-  // Bottom handwritten fragment line + © mark
+  // Bottom Pulled Quote Ledger Bar
   ctx.lineWidth = controls.strokeWeight;
-  inkLine(ctx, 32, 756, W - 36, 752, controls.grit, rand);
+  inkLine(ctx, 22, 756, W - 24, 754, controls.grit, rand);
   ctx.fillStyle = inkColor;
-  ctx.font = 'bold 14px "JetBrains Mono", monospace';
-  ctx.fillText(`"${analysis.fragment}"`, 34, 780);
-  ctx.font = '900 18px "JetBrains Mono", monospace';
-  ctx.fillText('IN TRANSIT ©', W - 168, 780);
+  ctx.font = 'bold 14px "Space Mono", monospace';
+  ctx.fillText(`"${analysis.fragment}"`, 26, 782);
+  ctx.font = '900 18px "Space Mono", monospace';
+  ctx.fillText('IN TRANSIT ©', W - 166, 782);
 }
 
 export function InkNotesGenerator({ posts }: { posts: BlogPost[] }) {
@@ -928,11 +1132,14 @@ export function InkNotesGenerator({ posts }: { posts: BlogPost[] }) {
 
       {/* Right: Live Generated Ink Notes Image Canvas */}
       <div className="lg:col-span-7 p-4 sm:p-6 bg-[#FFFFFF] flex flex-col justify-between gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 font-mono-code text-[11px] text-[#0B0D08]/75">
+        <div className="flex flex-wrap items-center justify-between gap-3 font-mono-code text-[11px] text-[#0B0D08]/80 border-b border-[#0B0D08]/15 pb-2">
           <span>
-            Detected motif: <strong className="text-[#0B0D08] uppercase">{analysis.primaryMotif}</strong>
+            Motifs: <strong className="text-[#0B0D08] uppercase">{analysis.primaryMotif}</strong> ·{' '}
+            {analysis.secondaryMotifs.slice(0, 3).join(' / ').toUpperCase()}
           </span>
-          <span className="tabular-nums">1200 × 800 PNG</span>
+          <span className="tabular-nums">
+            {analysis.keywords.slice(0, 4).join(' · ')} · 1200×800 PNG
+          </span>
         </div>
 
         <canvas

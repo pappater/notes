@@ -353,7 +353,7 @@ export function PostInkSketchPopup({
       style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
       className="pointer-events-none fixed z-50 hidden md:block w-[320px] bg-[#F7F3EB] border-2 border-[#0B0D08] shadow-[6px_6px_0px_#0B0D08] text-[#0B0D08] transition-[left,top] duration-75 ease-out"
     >
-      <div className="border-b-2 border-[#0B0D08] px-3 py-1.5 flex items-center justify-between font-mono-code text-[10px] font-bold bg-[#C4F800]">
+      <div className="border-b-2 border-[#0B0D08] px-3 py-1.5 flex items-center justify-between font-mono-code text-[10px] font-bold bg-[#0B0D08] text-[#FFFFFF]">
         <span className="truncate pr-2">INK NOTE · {post.shelf.toUpperCase()}</span>
         <span className="shrink-0 tabular-nums">{post.year}</span>
       </div>

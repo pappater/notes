@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { type MutableRefObject, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, useEffect, useRef } from 'react';
 import type { BlogPost } from '../types/blog.ts';
 import type { MirrorPrintMode, SharedRisoMotion } from './MirrorPrintStage.tsx';
 
@@ -13,21 +13,6 @@ export interface SpotlightPosterItem {
   footerScript: string;
   targetPost?: BlogPost;
 }
-
-const SPINE_GLYPH_PAIRS: [string, string][] = [
-  ['இ', 'டை'],
-  ['வெ', 'ளி'],
-  ['நி', 'னை'],
-  ['வு', 'க'],
-  ['ம', 'ழை'],
-  ['தி', 'ரை'],
-  ['ஒ', 'ளி'],
-  ['வ', 'ரி'],
-  ['க', 'தை'],
-  ['ப', 'ய'],
-  ['ண', 'ம்'],
-  ['தா', 'ள்'],
-];
 
 const BAYER_4X4 = [
   [0, 8, 2, 10],
@@ -79,9 +64,9 @@ function HalftoneSpotlightCanvas({
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Low-res buffer for real-time cross-hatched halftone sampling
-    const cols = 74;
-    const rows = 54;
+    // Higher-density halftone matrix for crisp print-plate fidelity
+    const cols = 92;
+    const rows = 76;
     const buf = document.createElement('canvas');
     buf.width = cols;
     buf.height = rows;
@@ -96,8 +81,8 @@ function HalftoneSpotlightCanvas({
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+      canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(280, Math.floor(rect.height * dpr));
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -124,10 +109,10 @@ function HalftoneSpotlightCanvas({
 
       const shared = sharedMotionRef?.current;
       const blinkAmt = shared ? shared.blinkAmt : 0;
-      const gazeX = ptr.active ? sx * 2.4 : shared ? shared.lookX * 0.45 : 0;
-      const gazeY = ptr.active ? sy * 1.6 : shared ? shared.lookY * 0.35 : 0;
+      const gazeX = ptr.active ? sx * 2.8 : shared ? shared.lookX * 0.55 : 0;
+      const gazeY = ptr.active ? sy * 1.9 : shared ? shared.lookY * 0.42 : 0;
 
-      // 1. Render shaded grayscale subject onto low-res sampling buffer
+      // 1. Render shaded grayscale subject onto sampling buffer
       bctx.fillStyle = '#FFFFFF';
       bctx.fillRect(0, 0, cols, rows);
 
@@ -137,168 +122,156 @@ function HalftoneSpotlightCanvas({
 
       bctx.save();
       if (idx === 0) {
-        // 01: BLACK & WHITE — Halftone Hand Mirror & Lockstep Blinking Eye
-        bctx.translate(cx + sx * 2, cy - 2 + sy * 1.4);
-        bctx.rotate(Math.sin(elapsed * 0.85) * 0.05 + sx * 0.06);
+        // 01: BLACK & WHITE — Ornate Hand Mirror & Lockstep Blinking Eye
+        bctx.translate(cx + sx * 2.4, cy - 3 + sy * 1.8);
+        bctx.rotate(Math.sin(elapsed * 0.85) * 0.045 + sx * 0.05);
 
-        // Mirror rim & handle
-        const grad = bctx.createLinearGradient(0, -22, 0, 22);
-        grad.addColorStop(0, '#555555');
+        const grad = bctx.createLinearGradient(-18, -28, 18, 30);
+        grad.addColorStop(0, '#5A5A5A');
+        grad.addColorStop(0.55, '#181818');
         grad.addColorStop(1, '#000000');
         bctx.fillStyle = grad;
         bctx.beginPath();
-        bctx.roundRect(-15, -20, 30, 32, 7);
+        bctx.roundRect(-20, -27, 40, 44, 10);
         bctx.fill();
-        bctx.fillRect(-3.2, 11, 6.4, 14);
+        bctx.fillRect(-4.5, 16, 9, 18);
 
-        // Inner mirror plate
-        const faceGrad = bctx.createLinearGradient(0, -16, 0, 9);
-        faceGrad.addColorStop(0, '#EBEBEB');
-        faceGrad.addColorStop(1, '#999999');
+        const faceGrad = bctx.createRadialGradient(-4, -10, 2, 0, -5, 22);
+        faceGrad.addColorStop(0, '#F5F5F5');
+        faceGrad.addColorStop(0.65, '#CCCCCC');
+        faceGrad.addColorStop(1, '#777777');
         bctx.fillStyle = faceGrad;
         bctx.beginPath();
-        bctx.roundRect(-11.5, -16.5, 23, 25, 5);
+        bctx.roundRect(-15, -22, 30, 34, 7);
         bctx.fill();
 
         // Eye contour + iris + synced blink
         bctx.strokeStyle = '#000000';
-        bctx.lineWidth = 2.0;
+        bctx.lineWidth = 2.4;
         bctx.beginPath();
-        bctx.moveTo(-8.5, -4);
-        bctx.quadraticCurveTo(0, -11 + blinkAmt * 11, 8.5, -4);
-        bctx.quadraticCurveTo(0, 3 - blinkAmt * 3, -8.5, -4);
+        bctx.moveTo(-11, -5);
+        bctx.quadraticCurveTo(0, -14 + blinkAmt * 14, 11, -5);
+        bctx.quadraticCurveTo(0, 4 - blinkAmt * 4, -11, -5);
         bctx.stroke();
 
         if (blinkAmt < 0.72) {
           bctx.fillStyle = '#000000';
           bctx.beginPath();
-          bctx.arc(gazeX, -4 + gazeY, 2.7, 0, Math.PI * 2);
+          bctx.arc(gazeX, -5 + gazeY, 3.6, 0, Math.PI * 2);
           bctx.fill();
         }
       } else if (idx === 1) {
-        // 02: CHARMINAR MEMORY — Halftone Arch, Minarets & Swinging Lantern
-        const archGrad = bctx.createLinearGradient(0, 4, 0, rows - 4);
-        archGrad.addColorStop(0, '#888888');
-        archGrad.addColorStop(0.55, '#333333');
+        // 02: CHARMINAR MEMORY — Twin Minarets, Carved Arch & Swinging Lantern
+        const archGrad = bctx.createLinearGradient(0, 6, 0, rows - 6);
+        archGrad.addColorStop(0, '#969696');
+        archGrad.addColorStop(0.5, '#303030');
         archGrad.addColorStop(1, '#000000');
         bctx.fillStyle = archGrad;
 
-        // Twin minarets
-        bctx.fillRect(cx - 21, 10, 5.5, 38);
-        bctx.fillRect(cx + 15.5, 10, 5.5, 38);
+        bctx.fillRect(cx - 27, 13, 7, 52);
+        bctx.fillRect(cx + 20, 13, 7, 52);
         bctx.beginPath();
-        bctx.arc(cx - 18.25, 9.5, 3.2, 0, Math.PI * 2);
-        bctx.arc(cx + 18.25, 9.5, 3.2, 0, Math.PI * 2);
+        bctx.arc(cx - 23.5, 12, 4.2, 0, Math.PI * 2);
+        bctx.arc(cx + 23.5, 12, 4.2, 0, Math.PI * 2);
         bctx.fill();
 
-        // Central arch mass
         bctx.beginPath();
-        bctx.roundRect(cx - 14, 16, 28, 32, [14, 14, 0, 0]);
+        bctx.roundRect(cx - 18, 22, 36, 43, [18, 18, 0, 0]);
         bctx.fill();
 
-        // Carved arch opening
-        bctx.fillStyle = '#EFEFEF';
+        bctx.fillStyle = '#F2F2F2';
         bctx.beginPath();
-        bctx.roundRect(cx - 8, 25, 16, 23, [8, 8, 0, 0]);
+        bctx.roundRect(cx - 10.5, 34, 21, 31, [10.5, 10.5, 0, 0]);
         bctx.fill();
 
-        // Swinging lantern
-        const sway = Math.sin(elapsed * 2.0) * 3.5 + sx * 3.0;
+        const sway = Math.sin(elapsed * 2.0) * 4.2 + sx * 3.8;
         bctx.strokeStyle = '#000000';
-        bctx.lineWidth = 1.4;
+        bctx.lineWidth = 1.7;
         bctx.beginPath();
-        bctx.moveTo(cx, 25);
-        bctx.lineTo(cx + sway, 33);
+        bctx.moveTo(cx, 34);
+        bctx.lineTo(cx + sway, 46);
         bctx.stroke();
 
         bctx.fillStyle = '#000000';
         bctx.beginPath();
-        bctx.arc(cx + sway, 35.5, 3.0, 0, Math.PI * 2);
+        bctx.arc(cx + sway, 49.5, 4.0, 0, Math.PI * 2);
         bctx.fill();
       } else if (idx === 2) {
-        // 03: MONSOON MOTHS — Halftone Cerebral Profile & Orbiting Moths (signature reference homage)
-        const brainGrad = bctx.createLinearGradient(cx - 6, 7, cx + 6, 46);
-        brainGrad.addColorStop(0, '#DCDCDC');
-        brainGrad.addColorStop(0.42, '#787878');
-        brainGrad.addColorStop(0.78, '#1A1A1A');
+        // 03: MONSOON MOTHS — Shaded Halftone Cerebral Profile & Orbiting Moths
+        const brainGrad = bctx.createLinearGradient(cx - 8, 9, cx + 8, 62);
+        brainGrad.addColorStop(0, '#E2E2E2');
+        brainGrad.addColorStop(0.38, '#828282');
+        brainGrad.addColorStop(0.75, '#1D1D1D');
         brainGrad.addColorStop(1, '#000000');
         bctx.fillStyle = brainGrad;
 
-        // Frontal, parietal, occipital lobe silhouette
         bctx.beginPath();
-        bctx.ellipse(cx - 1, cy - 3, 21, 14.5, -0.08, 0, Math.PI * 2);
+        bctx.ellipse(cx - 1.5, cy - 4, 27, 19.5, -0.08, 0, Math.PI * 2);
         bctx.fill();
 
-        // Cerebellum & stem
         bctx.beginPath();
-        bctx.ellipse(cx + 7.5, cy + 12, 8.2, 6.2, -0.15, 0, Math.PI * 2);
+        bctx.ellipse(cx + 10, cy + 16.5, 11, 8.2, -0.15, 0, Math.PI * 2);
         bctx.fill();
 
-        // Sulci folds (light & dark grooves)
-        bctx.strokeStyle = '#111111';
-        bctx.lineWidth = 1.8;
+        bctx.strokeStyle = '#0E0E0E';
+        bctx.lineWidth = 2.2;
         bctx.beginPath();
-        bctx.moveTo(cx - 13, cy + 1);
-        bctx.quadraticCurveTo(cx - 2, cy - 2, cx + 10, cy - 7);
-        bctx.moveTo(cx - 6, cy - 15);
-        bctx.quadraticCurveTo(cx - 3, cy - 5, cx - 10, cy + 5);
-        bctx.moveTo(cx + 5, cy - 14);
-        bctx.quadraticCurveTo(cx + 4, cy - 3, cx + 12, cy + 4);
+        bctx.moveTo(cx - 17, cy + 1);
+        bctx.quadraticCurveTo(cx - 3, cy - 3, cx + 13, cy - 9);
+        bctx.moveTo(cx - 8, cy - 20);
+        bctx.quadraticCurveTo(cx - 4, cy - 7, cx - 13, cy + 7);
+        bctx.moveTo(cx + 6.5, cy - 19);
+        bctx.quadraticCurveTo(cx + 5.5, cy - 4, cx + 15.5, cy + 5.5);
         bctx.stroke();
 
-        // Orbiting moths
         for (let m = 0; m < 3; m++) {
           const a = elapsed * (1.25 + m * 0.25) + m * 2.1;
-          const mx = cx + Math.cos(a) * 26;
-          const my = cy + Math.sin(a * 1.3) * 16;
+          const mx = cx + Math.cos(a) * 34;
+          const my = cy + Math.sin(a * 1.3) * 22;
           bctx.fillStyle = '#000000';
           bctx.beginPath();
-          bctx.arc(mx, my, 2.2, 0, Math.PI * 2);
+          bctx.arc(mx, my, 2.8, 0, Math.PI * 2);
           bctx.fill();
         }
       } else {
         // 04: THE GIRL WITH THE NEEDLE — Twin Reels, Projection Beam & Blinking Eye
-        const reelGrad = bctx.createLinearGradient(0, 8, 0, 44);
+        const reelGrad = bctx.createLinearGradient(0, 10, 0, 62);
         reelGrad.addColorStop(0, '#7A7A7A');
         reelGrad.addColorStop(1, '#000000');
         bctx.fillStyle = reelGrad;
 
-        // Twin reels
         bctx.beginPath();
-        bctx.arc(cx - 16, cy - 9, 8.2, 0, Math.PI * 2);
-        bctx.arc(cx - 4, cy - 11, 6.4, 0, Math.PI * 2);
+        bctx.arc(cx - 21, cy - 12, 10.5, 0, Math.PI * 2);
+        bctx.arc(cx - 5, cy - 15, 8.2, 0, Math.PI * 2);
         bctx.fill();
 
-        // Projector housing
-        bctx.fillRect(cx - 22, cy - 1, 20, 14);
+        bctx.fillRect(cx - 29, cy - 1, 26, 18);
 
-        // Projection cone
-        const coneGrad = bctx.createLinearGradient(cx - 2, cy + 6, cx + 28, cy + 6);
-        coneGrad.addColorStop(0, '#222222');
-        coneGrad.addColorStop(1, '#D5D5D5');
+        const coneGrad = bctx.createLinearGradient(cx - 3, cy + 8, cx + 36, cy + 8);
+        coneGrad.addColorStop(0, '#1D1D1D');
+        coneGrad.addColorStop(1, '#D8D8D8');
         bctx.fillStyle = coneGrad;
         bctx.beginPath();
-        bctx.moveTo(cx - 2, cy + 5);
-        bctx.lineTo(cx + 28, cy - 13);
-        bctx.lineTo(cx + 28, cy + 21);
+        bctx.moveTo(cx - 3, cy + 7);
+        bctx.lineTo(cx + 37, cy - 18);
+        bctx.lineTo(cx + 37, cy + 28);
         bctx.closePath();
         bctx.fill();
 
-        // Synced eye inside cone
-        const ex = cx + 15;
-        const ey = cy + 4;
+        const ex = cx + 20;
+        const ey = cy + 5;
         bctx.strokeStyle = '#000000';
-        bctx.lineWidth = 1.9;
+        bctx.lineWidth = 2.2;
         bctx.beginPath();
-        bctx.moveTo(ex - 7.5, ey);
-        bctx.quadraticCurveTo(ex, ey - 6.5 + blinkAmt * 6.5, ex + 7.5, ey);
-        bctx.quadraticCurveTo(ex, ey + 6.5 - blinkAmt * 6.5, ex - 7.5, ey);
+        bctx.moveTo(ex - 9.5, ey);
+        bctx.quadraticCurveTo(ex, ey - 8 + blinkAmt * 8, ex + 9.5, ey);
+        bctx.quadraticCurveTo(ex, ey + 8 - blinkAmt * 8, ex - 9.5, ey);
         bctx.stroke();
 
         if (blinkAmt < 0.72) {
           bctx.fillStyle = '#000000';
           bctx.beginPath();
-          bctx.arc(ex + gazeX * 0.7, ey + gazeY * 0.7, 2.3, 0, Math.PI * 2);
+          bctx.arc(ex + gazeX * 0.75, ey + gazeY * 0.75, 2.9, 0, Math.PI * 2);
           bctx.fill();
         }
       }
@@ -306,17 +279,17 @@ function HalftoneSpotlightCanvas({
 
       const img = bctx.getImageData(0, 0, cols, rows).data;
 
-      // 2. Render crisp black halftone cross-hatch matrix on acid-chartreuse field
+      // 2. Render pure black-and-white halftone dot/cross matrix
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.width / dpr;
       const h = canvas.height / dpr;
 
       ctx.save();
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = '#C4F800';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, w, h);
 
-      const cell = Math.min((w - 24) / cols, (h - 20) / rows);
+      const cell = Math.min((w - 24) / cols, (h - 24) / rows);
       const ox = (w - cols * cell) * 0.5;
       const oy = (h - rows * cell) * 0.5;
       const boilSeed = mode === 'boil' ? Math.floor(elapsed * 12) : 0;
@@ -329,7 +302,6 @@ function HalftoneSpotlightCanvas({
           const lum = img[pIdx] / 255;
           let darkness = 1 - lum;
 
-          // Pointer ripple + pulse shockwave in halftone field
           const nx = (c / cols) * 2 - 1;
           const ny = (r / rows) * 2 - 1;
           const distPtr = Math.hypot(nx - sx, ny - sy);
@@ -345,29 +317,28 @@ function HalftoneSpotlightCanvas({
           }
 
           const bayer = (BAYER_4X4[r & 3][c & 3] + 0.5) / 16;
-          const d = Math.max(0, Math.min(1, darkness + (bayer - 0.5) * 0.24));
+          const d = Math.max(0, Math.min(1, darkness + (bayer - 0.5) * 0.22));
 
-          if (d < 0.12) continue;
+          if (d < 0.11) continue;
 
           const x = ox + c * cell;
           const y = oy + r * cell;
           const half = cell * 0.5;
 
-          if (d > 0.84) {
-            ctx.fillRect(x, y, cell * 0.96, cell * 0.96);
-          } else if (d > 0.52) {
-            // Iconic pixel cross '+' texture from the reference brain
+          if (d > 0.85) {
+            ctx.fillRect(x, y, cell * 0.95, cell * 0.95);
+          } else if (d > 0.54) {
             const arm = cell * 0.92;
-            const thick = Math.max(1.2, cell * 0.34);
+            const thick = Math.max(1.15, cell * 0.32);
             ctx.fillRect(x + (cell - thick) * 0.5, y + (cell - arm) * 0.5, thick, arm);
             ctx.fillRect(x + (cell - arm) * 0.5, y + (cell - thick) * 0.5, arm, thick);
           } else if (d > 0.28) {
-            const rad = cell * (0.22 + d * 0.34);
+            const rad = cell * (0.2 + d * 0.34);
             ctx.beginPath();
             ctx.arc(x + half, y + half, rad, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            const dot = Math.max(1.2, cell * 0.24);
+            const dot = Math.max(1.1, cell * 0.22);
             ctx.fillRect(x + half - dot * 0.5, y + half - dot * 0.5, dot, dot);
           }
         }
@@ -429,200 +400,151 @@ export function SpotlightPosterSection({
   onPulse?: () => void;
 }) {
   const current = spotlights[activeNote] || spotlights[0];
-  const [circlePulse, setCirclePulse] = useState(false);
-
-  useEffect(() => {
-    if (syncPulse <= 0) return;
-    setCirclePulse(true);
-    const t = window.setTimeout(() => setCirclePulse(false), 320);
-    return () => window.clearTimeout(t);
-  }, [syncPulse]);
 
   return (
     <section
       id="featured-spotlight"
-      className="w-full bg-[#C4F800] text-[#0A0C08] border-y-2 border-[#0A0C08] py-8 sm:py-12 px-4 sm:px-8"
+      className="w-full bg-[#FFFFFF] text-[#0A0C08] border-b-2 border-[#0A0C08]"
     >
-      <div className="max-w-[1440px] mx-auto border-2 border-[#0A0C08] bg-[#C4F800]">
-        <div className="grid grid-cols-1 lg:grid-cols-[92px_1fr]">
-          {/* LEFT VERTICAL GLYPH SPINE + 3 STACKED CIRCLES */}
-          <aside className="border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] flex lg:flex-col justify-between">
-            <div className="grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-2 divide-x divide-[#0A0C08] border-b-0 lg:border-b-2 border-[#0A0C08] flex-1 lg:flex-none">
-              {SPINE_GLYPH_PAIRS.map(([a, b], idx) => (
-                <div key={`${a}-${idx}`} className="contents">
-                  <span className="h-9 lg:h-11 flex items-center justify-center border-b border-[#0A0C08] font-sans-ui text-sm sm:text-base font-black select-none">
-                    {a}
-                  </span>
-                  <span className="h-9 lg:h-11 flex items-center justify-center border-b border-[#0A0C08] font-sans-ui text-sm sm:text-base font-black select-none">
-                    {b}
-                  </span>
-                </div>
-              ))}
-            </div>
+      <div className="w-full max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] bg-[#FFFFFF]">
+        {/* CLEAN MONUMENTAL BLACK HEADER BAR + ESSAY SWITCHER */}
+        <div className="border-b-2 border-[#0A0C08] px-5 sm:px-10 py-4 flex flex-wrap items-center justify-between gap-4 bg-[#0A0C08] text-[#FFFFFF]">
+          <div className="flex items-baseline gap-4">
+            <span className="font-sans-ui font-black text-2xl sm:text-4xl tracking-[-0.045em] uppercase leading-none">
+              01 · SPOTLIGHT
+            </span>
+            <span className="font-display italic font-black text-xl sm:text-2xl text-[#FFFFFF]/75 tabular-nums">
+              0{activeNote + 1} / 0{spotlights.length}
+            </span>
+          </div>
 
-            <div className="hidden lg:flex flex-col items-center justify-end gap-3 py-5 px-2">
-              {[0, 1, 2].map((dotIdx) => {
-                const filled = circlePulse && dotIdx === activeNote % 3;
-                return (
-                  <button
-                    key={dotIdx}
-                    type="button"
-                    aria-label={`Spotlight pulse marker ${dotIdx + 1}`}
-                    onClick={() => {
-                      onSelectNote((activeNote + 1) % spotlights.length);
-                      onPulse?.();
-                    }}
-                    className={`w-14 h-14 rounded-full border-[2.5px] border-[#0A0C08] transition-colors cursor-pointer ${
-                      filled ? 'bg-[#0A0C08]' : 'bg-transparent hover:bg-[#0A0C08]/15'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-          </aside>
-
-          {/* RIGHT MAIN POSTER FIELD */}
-          <div className="flex flex-col min-w-0">
-            {/* TOP RULED NOTEBOOK HEADER */}
-            <div className="border-b-2 border-[#0A0C08]">
-              <div className="border-b-2 border-[#0A0C08] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 font-sans-ui text-xs">
-                <span className="font-black tracking-[0.12em] uppercase">
-                  01 · Spotlight Excerpts
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {spotlights.map((item, idx) => {
-                    const active = idx === activeNote;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectNote(idx);
-                          onPulse?.();
-                        }}
-                        className={`px-3 py-1 border-2 border-[#0A0C08] font-extrabold tracking-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          active
-                            ? 'bg-[#0A0C08] text-[#C4F800]'
-                            : 'bg-transparent text-[#0A0C08] hover:bg-[#0A0C08]/10'
-                        }`}
-                      >
-                        0{idx + 1}. {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="px-4 sm:px-6 py-3.5">
-                <AnimatePresence mode="wait">
-                  <motion.blockquote
-                    key={current.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.22 }}
-                    className="font-sans-ui font-black text-xl sm:text-2xl lg:text-[30px] uppercase tracking-[-0.015em] leading-[1.46] text-[#0A0C08]"
-                    style={{
-                      backgroundImage:
-                        'repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.46em - 2px), #0A0C08 calc(1.46em - 2px), #0A0C08 1.46em)',
-                    }}
-                  >
-                    &ldquo;{current.quote}&rdquo; &nbsp;(&nbsp;{String(activeNote + 1).padStart(2, '0')} / {String(spotlights.length).padStart(2, '0')}&nbsp;)
-                  </motion.blockquote>
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* MIDDLE SPLIT: HALFTONE CANVAS + RIGHT HOURGLASS 'X' WEDGE */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 border-b-2 border-[#0A0C08]">
-              <div className="lg:col-span-8 p-3 sm:p-5 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] h-[300px] sm:h-[370px] flex items-center justify-center">
-                <HalftoneSpotlightCanvas
-                  activeIndex={activeNote}
-                  printMode={printMode}
-                  syncPulse={syncPulse}
-                  sharedMotionRef={sharedMotionRef}
-                  onPulse={onPulse}
-                />
-              </div>
-
-              <div className="lg:col-span-4 relative min-h-[240px] sm:min-h-[370px] flex flex-col justify-end items-center p-5 overflow-hidden">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 w-full h-full"
+          <div className="flex flex-wrap items-center gap-2 font-mono-code text-xs">
+            {spotlights.map((item, idx) => {
+              const active = idx === activeNote;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectNote(idx);
+                    onPulse?.();
+                  }}
+                  className={`px-3.5 py-2 border border-[#FFFFFF]/40 font-bold tracking-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#FFFFFF] text-[#0A0C08] border-[#FFFFFF]'
+                      : 'bg-transparent text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]'
+                  }`}
                 >
-                  <line x1="0" y1="0" x2="100" y2="100" stroke="#0A0C08" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
-                  <line x1="100" y1="0" x2="0" y2="100" stroke="#0A0C08" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
-                </svg>
+                  0{idx + 1}. {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                <div className="relative z-10 flex flex-col items-center text-center gap-2 bg-[#C4F800]/94 px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (current.targetPost) onOpenPost(current.targetPost);
-                    }}
-                    aria-label="Open highlighted essay"
-                    className="w-9 h-9 rounded-full border-2 border-[#0A0C08] flex items-center justify-center hover:bg-[#0A0C08] hover:text-[#C4F800] transition-colors cursor-pointer"
-                  >
-                    <ArrowDown className="w-4 h-4 stroke-[2.5]" />
-                  </button>
-                  <p className="font-sans-ui font-black text-xs leading-tight uppercase tracking-wide">
-                    IN TRANSIT MONOGRAPH
-                    <br />
-                    {current.targetPost ? `${current.targetPost.displayDate} · ${current.targetPost.readingTimeMinutes}M` : 'ARCHIVE PLATE'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* LOWER SPLIT: HORIZONTAL SCANLINE STRIPES + STACKED BLOCK WORDS */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 border-b-2 border-[#0A0C08]">
-              <div
-                className="lg:col-span-7 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] p-5 sm:p-6 min-h-[190px] flex items-center"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(to bottom, #C4F800 0px, #C4F800 8px, #0A0C08 8px, #0A0C08 16px)',
-                }}
+        {/* MAIN B&W EDITORIAL SPLIT: MONUMENTAL TYPOGRAPHY + UNOBSTRUCTED HALFTONE PLATE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 border-b-2 border-[#0A0C08]">
+          {/* Left Stage: Clean High-Contrast Quote, Stacked Towering Display Words & Direct Action */}
+          <div className="lg:col-span-7 p-6 sm:p-10 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] flex flex-col justify-between gap-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22 }}
+                className="space-y-7"
               >
-                <div className="bg-[#C4F800] border-2 border-[#0A0C08] p-4 space-y-3 max-w-lg">
-                  <p className="font-sans-ui text-sm sm:text-base font-bold leading-snug text-[#0A0C08]">
-                    {current.caption}
-                  </p>
+                <div className="flex items-center justify-between font-mono-code text-xs font-bold text-[#0A0C08]/65 border-b border-[#0A0C08]/20 pb-3">
+                  <span>{current.label.toUpperCase()}</span>
                   {current.targetPost && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenPost(current.targetPost!)}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#0A0C08] text-[#C4F800] font-sans-ui text-xs font-black uppercase tracking-wide hover:bg-[#C93322] hover:text-[#F7F3EB] transition-colors cursor-pointer"
-                    >
-                      <span>Open &ldquo;{current.targetPost.title}&rdquo;</span>
-                      <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </button>
+                    <span className="tabular-nums">
+                      {current.targetPost.displayDate} · {current.targetPost.readingTimeMinutes} min read
+                    </span>
                   )}
                 </div>
-              </div>
 
-              <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-center bg-[#C4F800]">
-                <div className="font-sans-ui font-black uppercase tracking-[-0.04em] leading-[0.88] text-[clamp(2.3rem,4.3vw,3.9rem)] text-[#0A0C08] select-none">
-                  {current.stackedWords.map((word) => (
-                    <span key={word} className="block">
+                {/* Stacked Oversized Monolithic Display Trio */}
+                <div className="select-none space-y-0.5 pt-1">
+                  {current.stackedWords.map((word, wIdx) => (
+                    <span
+                      key={word}
+                      className={`block tracking-[-0.055em] leading-[0.82] ${
+                        wIdx === 1
+                          ? 'font-display italic font-black lowercase text-[clamp(3.6rem,7.2vw,6.4rem)] pl-6 sm:pl-12'
+                          : 'font-sans-ui font-black uppercase text-[clamp(3.2rem,6.4vw,5.6rem)] text-[#0A0C08]'
+                      }`}
+                      style={
+                        wIdx === 1
+                          ? {
+                              color: 'transparent',
+                              WebkitTextStroke: '1.8px #0A0C08',
+                            }
+                          : undefined
+                      }
+                    >
                       {word}
                     </span>
                   ))}
                 </div>
-              </div>
-            </div>
 
-            {/* BOTTOM OVERSIZED DISPLAY STRIP */}
-            <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="font-sans-ui font-black tracking-[-0.04em] leading-none text-[clamp(2rem,4.8vw,4.1rem)] text-[#0A0C08]">
-                {current.footerScript}
-              </div>
-              <span className="font-sans-ui font-extrabold text-xs uppercase tracking-widest text-[#0A0C08]">
-                Click halftone plate to pulse
-              </span>
+                {/* Clean Pull Quote (Unobstructed, Zero Horizontal Scanlines) */}
+                <blockquote className="font-display italic font-bold text-2xl sm:text-3xl lg:text-[34px] leading-[1.18] tracking-tight text-[#0A0C08] max-w-2xl">
+                  &ldquo;{current.quote}&rdquo;
+                </blockquote>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="pt-6 border-t-2 border-[#0A0C08] flex flex-wrap items-end justify-between gap-5">
+              <p className="font-sans-ui text-base sm:text-lg text-[#0A0C08]/75 leading-relaxed max-w-lg">
+                {current.caption}
+              </p>
+
+              {current.targetPost && (
+                <button
+                  type="button"
+                  onClick={() => onOpenPost(current.targetPost!)}
+                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#0A0C08] text-[#FFFFFF] font-sans-ui text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#0A0C08]/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Read Essay</span>
+                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                </button>
+              )}
             </div>
           </div>
+
+          {/* Right Stage: Large Interactive Pure Black & White Halftone Plate */}
+          <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#FFFFFF] min-h-[380px] sm:min-h-[480px]">
+            <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55">
+              <span>PLATE 0{activeNote + 1}</span>
+              <span>HALFTONE STUDY</span>
+            </div>
+
+            <div className="flex-1 min-h-[320px] sm:min-h-[400px] my-3">
+              <HalftoneSpotlightCanvas
+                activeIndex={activeNote}
+                printMode={printMode}
+                syncPulse={syncPulse}
+                sharedMotionRef={sharedMotionRef}
+                onPulse={onPulse}
+              />
+            </div>
+
+            <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55 border-t border-[#0A0C08]/15 pt-2.5">
+              <span>{current.targetPost?.title || current.label}</span>
+              <span className="tabular-nums">{current.targetPost?.year || 2025}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM MONUMENTAL BLACK CLOSER BAND */}
+        <div className="px-5 sm:px-10 py-5 bg-[#0A0C08] text-[#FFFFFF] flex flex-wrap items-center justify-between gap-4">
+          <div className="font-sans-ui font-black tracking-[-0.045em] leading-[0.88] text-[clamp(2rem,5vw,4.4rem)] text-[#FFFFFF]">
+            {current.footerScript}
+          </div>
+          <span className="font-mono-code text-xs font-bold uppercase text-[#FFFFFF]/65 tabular-nums">
+            IN TRANSIT · 0{activeNote + 1}/0{spotlights.length}
+          </span>
         </div>
       </div>
     </section>
