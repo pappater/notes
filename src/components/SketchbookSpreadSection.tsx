@@ -120,13 +120,23 @@ export function SketchbookSpreadSection({
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+      const nextW = Math.max(300, Math.floor(rect.width * dpr));
+      const nextH = Math.max(300, Math.floor(rect.height * dpr));
+      if (canvas.width !== nextW) canvas.width = nextW;
+      if (canvas.height !== nextH) canvas.height = nextH;
     };
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-    return () => ro.disconnect();
+
+    let resizeRafId = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeRafId);
+      resizeRafId = requestAnimationFrame(resize);
+    });
+    ro.observe(canvas.parentElement ?? canvas);
+    return () => {
+      cancelAnimationFrame(resizeRafId);
+      ro.disconnect();
+    };
   }, []);
 
   const drawInkSegment = (clientX: number, clientY: number) => {

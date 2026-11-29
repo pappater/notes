@@ -367,12 +367,18 @@ export function MirrorPrintStage({
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = Math.max(300, rect.width);
       height = Math.max(340, rect.height);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
+      const nextW = Math.floor(width * dpr);
+      const nextH = Math.floor(height * dpr);
+      if (canvas.width !== nextW) canvas.width = nextW;
+      if (canvas.height !== nextH) canvas.height = nextH;
     };
     resize();
 
-    const ro = new ResizeObserver(resize);
+    let resizeRafId = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeRafId);
+      resizeRafId = requestAnimationFrame(resize);
+    });
     ro.observe(stage);
 
     let rafId = 0;
@@ -601,6 +607,7 @@ export function MirrorPrintStage({
 
     return () => {
       cancelAnimationFrame(rafId);
+      cancelAnimationFrame(resizeRafId);
       ro.disconnect();
     };
   }, [reducedMotion, imageReady, sharedMotionRef]);
