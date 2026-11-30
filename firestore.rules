@@ -57,7 +57,7 @@ service cloud.firestore {
       allow get: if isValidShortCode(code);
 
       // Creators can query only their own short links.
-      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
 
       // Creating a short link enforces exact ownership, slug matching, and server timestamps.
       allow create: if isVerifiedUser()

@@ -43,6 +43,14 @@ interface UrlShortenerPageProps {
   onOpenArchive: () => void;
 }
 
+function formatShortenerError(err: unknown, fallback: string): string {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  if (msg.includes('Missing or insufficient permissions')) {
+    return 'Firestore permission denied on project "linkmanbase". Open Firebase Console → linkmanbase → Firestore Database → Rules, paste the contents of firestore.rules, and click Publish.';
+  }
+  return msg || fallback;
+}
+
 function formatShortDate(ms: number): string {
   try {
     return new Date(ms).toISOString().slice(0, 10);
@@ -116,7 +124,7 @@ export function UrlShortenerPage({
       },
       (err) => {
         setLinksLoading(false);
-        setErrorMsg(err.message);
+        setErrorMsg(formatShortenerError(err, 'Unable to load saved short links.'));
       }
     );
     return () => unsub();
@@ -202,7 +210,7 @@ export function UrlShortenerPage({
         // Clipboard copy is optional
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not create short link.');
+      setErrorMsg(formatShortenerError(err, 'Could not create short link.'));
     } finally {
       setCreating(false);
     }
@@ -249,7 +257,7 @@ export function UrlShortenerPage({
       });
       setEditingCode(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not update short link.');
+      setErrorMsg(formatShortenerError(err, 'Could not update short link.'));
     } finally {
       setSavingEdit(false);
     }
@@ -263,7 +271,7 @@ export function UrlShortenerPage({
       if (latestCreated?.code === code) setLatestCreated(null);
       setConfirmDeleteCode(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not delete short link.');
+      setErrorMsg(formatShortenerError(err, 'Could not delete short link.'));
     } finally {
       setDeletingCode(null);
     }
