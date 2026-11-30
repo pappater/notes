@@ -48,9 +48,6 @@ function readRouteFromUrl(posts: BlogPost[]): RouteState {
     const tail = segments[segments.length - 1];
     if (tail) {
       postId = posts.find((p) => p.shortCode === tail)?.id ?? null;
-      if (!postId && SHORT_CODE_PATTERN.test(tail) && !RESERVED_CODES.has(tail.toLowerCase())) {
-        candidateCode = tail;
-      }
     }
   }
 

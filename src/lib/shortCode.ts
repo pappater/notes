@@ -9,6 +9,10 @@ export const RESERVED_CODES = new Set([
   'shortener',
   'links',
   'link',
+  'notes',
+  'blog',
+  'app',
+  'docs',
   'index',
   '404',
 ]);
