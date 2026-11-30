@@ -1,4 +1,4 @@
-const RESERVED_CODES = new Set([
+export const RESERVED_CODES = new Set([
   'assets',
   'dist',
   'src',
@@ -6,6 +6,9 @@ const RESERVED_CODES = new Set([
   'posts',
   'home',
   'archive',
+  'shortener',
+  'links',
+  'link',
   'index',
   '404',
 ]);

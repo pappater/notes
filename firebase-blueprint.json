@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "ShortLink": {
+      "title": "ShortLink",
+      "description": "A persistent short URL redirect record created for any external or internal web address.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Unique URL-safe short slug used in the redirect path.",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_-]{3,24}$"
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "Validated HTTP or HTTPS destination URL.",
+          "minLength": 8,
+          "maxLength": 2048,
+          "pattern": "^https?://[^\\s/$.?#].[^\\s]*$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional human-readable label or article title.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short annotation or context note.",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator who owns this short link.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on initial creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on creation and subsequent edits."
+        }
+      },
+      "required": ["code", "targetUrl", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/shortlinks/{code}": {
+      "schema": {
+        "$ref": "#/entities/ShortLink"
+      },
+      "description": "Collection of permanent custom short links indexed by their short slug."
+    }
+  }
+}

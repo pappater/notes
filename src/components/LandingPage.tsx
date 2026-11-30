@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, Link2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BlogPost } from '../types/blog.ts';
 import { AllEssaysPosterSection } from './AllEssaysPosterSection.tsx';
@@ -15,6 +15,7 @@ interface LandingPageProps {
   posts: BlogPost[];
   onOpenPost: (post: BlogPost) => void;
   onOpenArchive: (shelf?: BlogPost['shelf'] | 'All') => void;
+  onOpenShortener?: () => void;
   onScrollToSection?: (id: string) => void;
 }
 
@@ -33,6 +34,7 @@ export function LandingPage({
   posts,
   onOpenPost,
   onOpenArchive,
+  onOpenShortener,
   onScrollToSection,
 }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -205,14 +207,26 @@ export function LandingPage({
 
             <div className="text-right font-mono-code text-xs space-y-1">
               <p className="font-bold tabular-nums">2022 – 2026 · {posts.length} essays</p>
-              <button
-                type="button"
-                onClick={() => onOpenArchive('All')}
-                className="inline-flex items-center gap-1.5 text-[#C93322] font-bold hover:underline underline-offset-4 cursor-pointer"
-              >
-                <span>open archive ledger</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                {onOpenShortener && (
+                  <button
+                    type="button"
+                    onClick={onOpenShortener}
+                    className="inline-flex items-center gap-1.5 text-[#111316] font-bold hover:text-[#C93322] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>url shortener</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenArchive('All')}
+                  className="inline-flex items-center gap-1.5 text-[#C93322] font-bold hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                >
+                  <span>open archive ledger</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -291,6 +305,17 @@ export function LandingPage({
                     <span>All {posts.length} Essays</span>
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
+
+                  {onOpenShortener && (
+                    <button
+                      type="button"
+                      onClick={onOpenShortener}
+                      className="editorial-link gap-1.5 font-mono-code text-xs font-bold text-[#111316] hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>Shorten Any URL</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -360,14 +385,26 @@ export function LandingPage({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenArchive('All')}
-            className="inline-flex items-center gap-2 px-5 py-3 bg-[#F21B0D] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer"
-          >
-            <span>Open Full-Screen Archive Ledger</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {onOpenShortener && (
+              <button
+                type="button"
+                onClick={onOpenShortener}
+                className="inline-flex items-center gap-2 px-5 py-3 border-2 border-[#FFFFFF] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Link2 className="w-4 h-4" />
+                <span>URL Shortener Studio</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onOpenArchive('All')}
+              className="inline-flex items-center gap-2 px-5 py-3 bg-[#F21B0D] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Open Full-Screen Archive Ledger</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </footer>
     </div>

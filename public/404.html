@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting — IN TRANSIT</title>
+    <script>
+      (function () {
+        var path = window.location.pathname || '/';
+        var clean = path.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+        var parts = clean.split('/').filter(Boolean);
+        var last = parts.length > 0 ? parts[parts.length - 1] : '';
+        var parentDir = parts.length > 1 ? '/' + parts.slice(0, -1).join('/') + '/' : '/';
+
+        if (last && /^[a-zA-Z0-9_-]{3,24}$/.test(last)) {
+          var target = parentDir + '?p=' + encodeURIComponent(last) + (window.location.hash || '');
+          window.location.replace(target);
+        } else {
+          window.location.replace(parentDir);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Resolving link...</p>
+  </body>
+</html>

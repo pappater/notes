@@ -5,16 +5,26 @@ import { AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArchiveLedger } from './components/ArchiveLedger.tsx';
 import { DispatchDetailPage } from './components/DispatchDetailPage.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LandingPage } from './components/LandingPage.tsx';
+import { UrlShortenerPage } from './components/UrlShortenerPage.tsx';
 import { getStaticBundledPosts } from './lib/markdownPosts.ts';
-import { getAppBaseDir } from './lib/shortCode.ts';
+import { RESERVED_CODES, getAppBaseDir } from './lib/shortCode.ts';
+import {
+  SHORT_CODE_PATTERN,
+  type ResolvedShortLink,
+  resolveExternalShortLink,
+} from './lib/urlShortener.ts';
 import type { BlogPost, EssayShelf } from './types/blog.ts';
 
 gsap.registerPlugin(ScrollTrigger);
 
+type AppView = 'home' | 'archive' | 'shortener';
+
 interface RouteState {
-  view: 'home' | 'archive';
+  view: AppView;
   postId: string | null;
+  externalCode: string | null;
 }
 
 function readRouteFromUrl(posts: BlogPost[]): RouteState {
@@ -24,23 +34,42 @@ function readRouteFromUrl(posts: BlogPost[]): RouteState {
   const viewParam = params.get('view');
 
   let postId: string | null = null;
+  let candidateCode: string | null = null;
+
   if (shortParam) {
     postId = posts.find((p) => p.shortCode === shortParam)?.id ?? null;
+    if (!postId) candidateCode = shortParam;
   }
   if (!postId && fullParam) {
     postId = posts.find((p) => p.id === fullParam)?.id ?? null;
   }
-  if (!postId) {
+  if (!postId && !candidateCode) {
     const segments = window.location.pathname.replace(/\/index\.html$/i, '').split('/').filter(Boolean);
     const tail = segments[segments.length - 1];
     if (tail) {
       postId = posts.find((p) => p.shortCode === tail)?.id ?? null;
+      if (!postId && SHORT_CODE_PATTERN.test(tail) && !RESERVED_CODES.has(tail.toLowerCase())) {
+        candidateCode = tail;
+      }
     }
   }
 
+  const externalCode =
+    !postId && candidateCode && SHORT_CODE_PATTERN.test(candidateCode) && !RESERVED_CODES.has(candidateCode.toLowerCase())
+      ? candidateCode
+      : null;
+
+  const view: AppView =
+    viewParam === 'archive'
+      ? 'archive'
+      : viewParam === 'shortener'
+        ? 'shortener'
+        : 'home';
+
   return {
-    view: viewParam === 'archive' ? 'archive' : 'home',
+    view,
     postId,
+    externalCode,
   };
 }
 
@@ -49,9 +78,15 @@ export default function App() {
   const knownShortCodes = useMemo(() => new Set(posts.map((p) => p.shortCode)), [posts]);
 
   const initialRoute = useMemo(() => readRouteFromUrl(posts), [posts]);
-  const [activeView, setActiveView] = useState<'home' | 'archive'>(initialRoute.view);
+  const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
   const [archiveShelf, setArchiveShelf] = useState<EssayShelf | 'All'>('All');
   const [openPostId, setOpenPostId] = useState<string | null>(initialRoute.postId);
+  const [externalCode, setExternalCode] = useState<string | null>(initialRoute.externalCode);
+  const [externalState, setExternalState] = useState<{
+    status: 'idle' | 'loading' | 'found' | 'not-found' | 'error';
+    link: ResolvedShortLink | null;
+    errorMessage?: string;
+  }>({ status: initialRoute.externalCode ? 'loading' : 'idle', link: null });
 
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -88,17 +123,53 @@ export default function App() {
       const next = readRouteFromUrl(posts);
       setActiveView(next.view);
       setOpenPostId(next.postId);
+      setExternalCode(next.externalCode);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [posts]);
 
+  useEffect(() => {
+    if (!externalCode) {
+      setExternalState({ status: 'idle', link: null });
+      return;
+    }
+
+    let cancelled = false;
+    setExternalState({ status: 'loading', link: null });
+
+    resolveExternalShortLink(externalCode)
+      .then((resolved) => {
+        if (cancelled) return;
+        if (resolved) {
+          setExternalState({ status: 'found', link: resolved });
+          window.location.replace(resolved.targetUrl);
+        } else {
+          setExternalState({ status: 'not-found', link: null });
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setExternalState({
+          status: 'error',
+          link: null,
+          errorMessage: err instanceof Error ? err.message : 'Unable to resolve short link.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [externalCode]);
+
   const pushRoute = useCallback(
-    (view: 'home' | 'archive', postId: string | null) => {
+    (view: AppView, postId: string | null) => {
       const url = new URL(window.location.href);
-      url.pathname = getAppBaseDir(knownShortCodes);
-      if (view === 'archive') {
-        url.searchParams.set('view', 'archive');
+      const codes = new Set(knownShortCodes);
+      if (externalCode) codes.add(externalCode);
+      url.pathname = getAppBaseDir(codes);
+      if (view === 'archive' || view === 'shortener') {
+        url.searchParams.set('view', view);
       } else {
         url.searchParams.delete('view');
       }
@@ -111,13 +182,14 @@ export default function App() {
       }
       window.history.pushState({ view, postId }, '', url.toString());
     },
-    [posts, knownShortCodes]
+    [posts, knownShortCodes, externalCode]
   );
 
   const handleOpenPost = useCallback(
     (post: BlogPost) => {
+      setExternalCode(null);
       setOpenPostId(post.id);
-      pushRoute(activeView, post.id);
+      pushRoute(activeView === 'shortener' ? 'home' : activeView, post.id);
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true });
       } else {
@@ -129,7 +201,7 @@ export default function App() {
 
   const handleCloseDetail = useCallback(() => {
     setOpenPostId(null);
-    pushRoute(activeView, null);
+    pushRoute(activeView === 'shortener' ? 'home' : activeView, null);
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
@@ -139,10 +211,11 @@ export default function App() {
   }, [activeView, pushRoute]);
 
   const handleNavigateView = useCallback(
-    (view: 'home' | 'archive', shelf: EssayShelf | 'All' = 'All') => {
+    (view: AppView, shelf: EssayShelf | 'All' = 'All') => {
       if (view === 'archive') {
         setArchiveShelf(shelf);
       }
+      setExternalCode(null);
       setActiveView(view);
       setOpenPostId(null);
       pushRoute(view, null);
@@ -181,14 +254,14 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === '/' && !openPostId && activeView !== 'archive') {
+      if (e.key === '/' && !openPostId && activeView === 'home' && !externalCode) {
         e.preventDefault();
         handleNavigateView('archive', 'All');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openPostId, activeView, handleNavigateView]);
+  }, [openPostId, activeView, externalCode, handleNavigateView]);
 
   const openedPost = useMemo(() => {
     if (!openPostId) return null;
@@ -196,39 +269,121 @@ export default function App() {
   }, [posts, openPostId]);
 
   return (
-    <div className="min-h-dvh w-full relative bg-[#FFFFFF] text-[#0A0C08] selection:bg-[#F21B0D] selection:text-[#FFFFFF]">
-      {/* Main View Router */}
-      <main className="relative z-10">
-        <AnimatePresence mode="wait">
-          {openedPost ? (
-            <DispatchDetailPage
-              key={`detail-${openedPost.id}`}
-              post={openedPost}
-              allPosts={posts}
-              backLabel={activeView === 'archive' ? 'Back to Index' : 'Back to Home'}
-              onBack={handleCloseDetail}
-              onOpenArchive={() => handleNavigateView('archive', 'All')}
-              onSelectPost={handleOpenPost}
-            />
-          ) : activeView === 'archive' ? (
-            <ArchiveLedger
-              key="archive-ledger"
-              posts={posts}
-              initialShelf={archiveShelf}
-              onOpenPost={handleOpenPost}
-              onBackToStory={() => handleNavigateView('home')}
-            />
-          ) : (
-            <LandingPage
-              key="landing-page"
-              posts={posts}
-              onOpenPost={handleOpenPost}
-              onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
-              onScrollToSection={scrollToSection}
-            />
-          )}
-        </AnimatePresence>
-      </main>
-    </div>
+    <ErrorBoundary onReset={() => handleNavigateView('home')}>
+      <div className="min-h-dvh w-full relative bg-[#FFFFFF] text-[#0A0C08] selection:bg-[#F21B0D] selection:text-[#FFFFFF]">
+        {/* Main View Router */}
+        <main className="relative z-10">
+          <AnimatePresence mode="wait">
+            {externalCode ? (
+              <div
+                key={`redirect-${externalCode}`}
+                className="min-h-dvh w-full bg-[#FFFFFF] text-[#0A0C08] flex items-center justify-center p-6"
+              >
+                <div className="max-w-lg w-full border-2 border-[#0A0C08] p-6 sm:p-10 space-y-5 bg-[#FFFFFF]">
+                  <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
+                    Short Link Redirect · /{externalCode}
+                  </p>
+
+                  {externalState.status === 'loading' && (
+                    <>
+                      <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                        Resolving destination link...
+                      </h1>
+                      <p className="font-mono-code text-xs text-[#0A0C08]/70">
+                        You will be forwarded automatically.
+                      </p>
+                    </>
+                  )}
+
+                  {externalState.status === 'found' && externalState.link && (
+                    <>
+                      <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                        {externalState.link.title || 'Opening destination website...'}
+                      </h1>
+                      <p className="font-mono-code text-xs text-[#0A0C08]/75 break-all">
+                        {externalState.link.targetUrl}
+                      </p>
+                      <a
+                        href={externalState.link.targetUrl}
+                        rel="noopener noreferrer"
+                        className="inline-block px-5 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors"
+                      >
+                        Continue to Website
+                      </a>
+                    </>
+                  )}
+
+                  {(externalState.status === 'not-found' || externalState.status === 'error') && (
+                    <>
+                      <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                        {externalState.status === 'error'
+                          ? 'Unable to open this short link.'
+                          : 'Short link not found.'}
+                      </h1>
+                      <p className="font-sans-ui text-sm text-[#0A0C08]/75">
+                        {externalState.errorMessage ||
+                          'No essay or saved destination matches this short code.'}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleNavigateView('home')}
+                          className="px-4 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer"
+                        >
+                          Return to Home
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleNavigateView('shortener')}
+                          className="px-4 py-2.5 border-2 border-[#0A0C08] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                        >
+                          Open URL Shortener
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : openedPost ? (
+              <DispatchDetailPage
+                key={`detail-${openedPost.id}`}
+                post={openedPost}
+                allPosts={posts}
+                backLabel={activeView === 'archive' ? 'Back to Index' : 'Back to Home'}
+                onBack={handleCloseDetail}
+                onOpenArchive={() => handleNavigateView('archive', 'All')}
+                onOpenShortener={() => handleNavigateView('shortener')}
+                onSelectPost={handleOpenPost}
+              />
+            ) : activeView === 'shortener' ? (
+              <UrlShortenerPage
+                key="url-shortener"
+                totalEssays={posts.length}
+                knownPostCodes={knownShortCodes}
+                onBackToHome={() => handleNavigateView('home')}
+                onOpenArchive={() => handleNavigateView('archive', 'All')}
+              />
+            ) : activeView === 'archive' ? (
+              <ArchiveLedger
+                key="archive-ledger"
+                posts={posts}
+                initialShelf={archiveShelf}
+                onOpenPost={handleOpenPost}
+                onBackToStory={() => handleNavigateView('home')}
+              />
+            ) : (
+              <LandingPage
+                key="landing-page"
+                posts={posts}
+                onOpenPost={handleOpenPost}
+                onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
+                onOpenShortener={() => handleNavigateView('shortener')}
+                onScrollToSection={scrollToSection}
+              />
+            )}
+          </AnimatePresence>
+        </main>
+      </div>
+    </ErrorBoundary>
   );
 }

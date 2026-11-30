@@ -13,6 +13,7 @@ interface DispatchDetailPageProps {
   backLabel: string;
   onBack: () => void;
   onOpenArchive: () => void;
+  onOpenShortener?: () => void;
   onSelectPost: (post: BlogPost) => void;
 }
 
@@ -136,6 +137,7 @@ export function DispatchDetailPage({
   backLabel,
   onBack,
   onOpenArchive,
+  onOpenShortener,
   onSelectPost,
 }: DispatchDetailPageProps) {
   const [fontPair, setFontPair] = useState<FontPair>('editorial');
@@ -268,6 +270,21 @@ export function DispatchDetailPage({
             >
               Archive ({allPosts.length})
             </button>
+
+            {onOpenShortener && (
+              <>
+                <span aria-hidden="true" className="text-[#0A0C08]/35 hidden sm:inline">
+                  /
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenShortener}
+                  className="hidden sm:inline-block text-[#0A0C08] hover:text-[#F21B0D] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  Shortener
+                </button>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-4 shrink-0 tabular-nums">

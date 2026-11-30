@@ -1,0 +1,86 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidShortCode(code) {
+      return code is string
+        && code.size() >= 3
+        && code.size() <= 24
+        && code.matches('^[a-zA-Z0-9_-]{3,24}$');
+    }
+
+    function isValidTargetUrl(url) {
+      return url is string
+        && url.size() >= 8
+        && url.size() <= 2048
+        && url.matches('^https?://[^\\s/$.?#].[^\\s]*$');
+    }
+
+    function isValidShortLink(data) {
+      return data.keys().hasAll(['code', 'targetUrl', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'targetUrl', 'title', 'note', 'ownerId', 'createdAt', 'updatedAt'])
+        && isValidShortCode(data.code)
+        && isValidTargetUrl(data.targetUrl)
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && (!('title' in data) || (data.title is string && data.title.size() <= 160))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 280))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /shortlinks/{code} {
+      // Any visitor clicking a shared short URL can resolve a single valid slug.
+      allow get: if isValidShortCode(code);
+
+      // Creators can query only their own short links.
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      // Creating a short link enforces exact ownership, slug matching, and server timestamps.
+      allow create: if isVerifiedUser()
+        && isValidShortCode(code)
+        && isValidShortLink(incoming())
+        && incoming().code == code
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Updating allows only destination URL, title, note, and updatedAt changes by the owner.
+      allow update: if isVerifiedUser()
+        && isValidShortCode(code)
+        && existing().ownerId == request.auth.uid
+        && isValidShortLink(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['targetUrl', 'title', 'note', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidShortCode(code)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
