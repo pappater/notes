@@ -141,7 +141,7 @@ export function DispatchDetailPage({
   onSelectPost,
 }: DispatchDetailPageProps) {
   const [fontPair, setFontPair] = useState<FontPair>('editorial');
-  const [bilingualView, setBilingualView] = useState<BilingualView>('ta');
+  const [bilingualView, setBilingualView] = useState<BilingualView>('en');
   const [copied, setCopied] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -159,7 +159,7 @@ export function DispatchDetailPage({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setScrollProgress(0);
-    setBilingualView('ta');
+    setBilingualView('en');
   }, [post.id]);
 
   useEffect(() => {
@@ -296,9 +296,9 @@ export function DispatchDetailPage({
               >
                 {(
                   [
-                    { id: 'ta', label: 'தமிழ்' },
-                    { id: 'parallel', label: 'Tamil ⇄ English' },
                     { id: 'en', label: 'English' },
+                    { id: 'parallel', label: 'Tamil ⇄ English' },
+                    { id: 'ta', label: 'தமிழ்' },
                   ] as const
                 ).map((tab, idx) => (
                   <button
@@ -417,9 +417,9 @@ export function DispatchDetailPage({
             <div className="flex flex-wrap items-center gap-2 font-mono-code text-xs font-bold">
               {(
                 [
-                  { id: 'ta', label: 'தமிழ் மட்டும்' },
-                  { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
                   { id: 'en', label: 'English Only' },
+                  { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
+                  { id: 'ta', label: 'தமிழ் மட்டும்' },
                 ] as const
               ).map((tab) => (
                 <button
