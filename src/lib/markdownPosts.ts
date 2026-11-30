@@ -195,9 +195,10 @@ function classifyShelf(
   const travelKeywords = [
     'hills', 'jawadhu', 'jawadu', 'pulicat', 'pazhavanthangal', 'bangalore',
     'bike trip', 'panruti', 'charminar', 'muharram', 'thandarai', 'ecr',
-    'bus stand', 'waterfall', 'temple', 'madurai',
+    'bus stand', 'waterfall', 'temple', 'madurai', 'nellore', 'mathimalai',
+    'pullalur', 'kalpakkam', 'illalur', 'tiger cave', 't.nagar',
   ];
-  if (travelKeywords.some((kw) => hay.includes(kw))) {
+  if (lowerCats.includes('travel') || travelKeywords.some((kw) => hay.includes(kw))) {
     return 'Travel & Places';
   }
 

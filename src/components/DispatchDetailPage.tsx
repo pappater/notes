@@ -35,6 +35,16 @@ function slugifyNodeText(children: ReactNode): string {
   );
 }
 
+const ASSET_BASE_PREFIX = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
+
+function resolveMediaUrl(url?: string): string {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('./')) return `${ASSET_BASE_PREFIX}${url.slice(2)}`;
+  if (url.startsWith('/')) return `${ASSET_BASE_PREFIX}${url.slice(1)}`;
+  return `${ASSET_BASE_PREFIX}${url}`;
+}
+
 function MarkdownProseBlock({
   markdown,
   bodyFontClass,
@@ -72,16 +82,69 @@ function MarkdownProseBlock({
             </h3>
           ),
           p: ({ children }) => <p className="leading-[inherit]">{children}</p>,
-          a: ({ href, children }) => (
-            <a
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#F21B0D] font-bold underline decoration-[#F21B0D]/45 underline-offset-4 hover:decoration-[#F21B0D] transition-colors"
-            >
-              {children}
-            </a>
-          ),
+          img: ({ src, alt }) => {
+            const resolved = resolveMediaUrl(src);
+            return (
+              <span className="block my-6">
+                <img
+                  src={resolved}
+                  alt={alt || ''}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto border-2 border-[#0A0C08] bg-[#F7F3EB] block"
+                />
+                {alt && (
+                  <span className="block mt-2 font-mono-code text-[11px] font-bold text-[#0A0C08]/65">
+                    {alt}
+                  </span>
+                )}
+              </span>
+            );
+          },
+          a: ({ href, children }) => {
+            if (href && /\.(mp3|m4a|wav|ogg)(\?.*)?$/i.test(href)) {
+              return (
+                <span className="block my-5 border-2 border-[#0A0C08] bg-[#F7F3EB] p-4 space-y-2.5 not-italic">
+                  <span className="flex items-center justify-between gap-3 font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
+                    <span>{children}</span>
+                    <span className="text-[#F21B0D] shrink-0">AUDIO</span>
+                  </span>
+                  <audio
+                    controls
+                    preload="metadata"
+                    src={resolveMediaUrl(href)}
+                    className="w-full h-10 block"
+                  />
+                </span>
+              );
+            }
+            if (href && /\.(mp4|webm|mov)(\?.*)?$/i.test(href)) {
+              return (
+                <span className="block my-6 border-2 border-[#0A0C08] bg-[#0A0C08] p-2 space-y-2 not-italic">
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    src={resolveMediaUrl(href)}
+                    className="w-full h-auto max-h-[540px] block bg-[#0A0C08]"
+                  />
+                  <span className="block px-1 pb-1 font-mono-code text-[11px] font-bold text-[#FFFFFF]/80">
+                    {children}
+                  </span>
+                </span>
+              );
+            }
+            return (
+              <a
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#F21B0D] font-bold underline decoration-[#F21B0D]/45 underline-offset-4 hover:decoration-[#F21B0D] transition-colors"
+              >
+                {children}
+              </a>
+            );
+          },
           blockquote: ({ children }) => (
             <blockquote className="my-8 p-5 sm:p-7 border-2 border-[#0A0C08] bg-[#F21B0D] font-display italic font-bold text-xl sm:text-3xl text-[#0A0C08] leading-snug">
               {children}

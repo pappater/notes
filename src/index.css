@@ -79,7 +79,7 @@
   opacity: 0;
 }
 
-.editorial-prose > p:first-of-type::first-letter {
+.editorial-prose > p:first-of-type:not(:has(img, audio, video))::first-letter {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 600;

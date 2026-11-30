@@ -19,3 +19,8 @@ Uthukottai borders TN and AP. Continuing straight, it takes to Satyavedu, a smal
 People in bulk were taking the left turn to an empty ground and on witnessing it, it was a camel that was taking people for a ride. Selfies and stuff were taken and it looked unusual. To the centre of the town, was a big clock tower painted red and in the centre was placed with Gandhi statue. At a distance, there was a square shaped little temple in the centre of the road, where people worship and sabarimala devotees put their malai from there. All the stuff for the pooja were provided by the nearby shop, which is a hut, owned by an old woman, wearing yellow saree.
 
 The beam that was a hindrance for riding in the evening darkness, was rowed by the quarry truck. Intermittently, there was a diversion road and it was a long ride to join the Kolkata highway. Kattil and chairs were presented in front, and the back was a dhaba, where the gang from North India were in preparation of roti and gravies. The drunken gang, who had no clue of what they were doing there, managed to get some food, parcelled, and stumbled and went East ward. The road now belongs to trucks as it was filled with other states and their own state lorries and stuff which is hard for the other vehicle to move. Redhills, Porur highway, Toll, Tambaram, Shell Select, Medavakkam.
+
+## Field Audio
+
+[Pudhupakkam Tea Shop](assets/tumblr/audio/702225284743692288-1.mp3)
+
