@@ -1,6 +1,6 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { type MutableRefObject, useEffect, useRef } from 'react';
+import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import type { BlogPost } from '../types/blog.ts';
 import type { MirrorPrintMode, SharedRisoMotion } from './MirrorPrintStage.tsx';
 
@@ -12,6 +12,19 @@ export interface SpotlightPosterItem {
   stackedWords: [string, string, string];
   footerScript: string;
   targetPost?: BlogPost;
+  pdfUrl?: string;
+  pdfDownloadName?: string;
+  pdfMeta?: string;
+}
+
+const ASSET_BASE_PREFIX = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
+
+function resolveSpotlightAssetUrl(url?: string): string {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('./')) return `${ASSET_BASE_PREFIX}${url.slice(2)}`;
+  if (url.startsWith('/')) return `${ASSET_BASE_PREFIX}${url.slice(1)}`;
+  return `${ASSET_BASE_PREFIX}${url}`;
 }
 
 const BAYER_4X4 = [
@@ -123,7 +136,7 @@ function HalftoneSpotlightCanvas({
       bctx.fillStyle = '#FFFFFF';
       bctx.fillRect(0, 0, cols, rows);
 
-      const idx = indexRef.current % 4;
+      const idx = indexRef.current % 5;
       const cx = cols * 0.5;
       const cy = rows * 0.5;
 
@@ -240,7 +253,7 @@ function HalftoneSpotlightCanvas({
           bctx.arc(mx, my, 2.8, 0, Math.PI * 2);
           bctx.fill();
         }
-      } else {
+      } else if (idx === 3) {
         // 04: THE GIRL WITH THE NEEDLE — Twin Reels, Projection Beam & Blinking Eye
         const reelGrad = bctx.createLinearGradient(0, 10, 0, 62);
         reelGrad.addColorStop(0, '#7A7A7A');
@@ -281,6 +294,62 @@ function HalftoneSpotlightCanvas({
           bctx.arc(ex + gazeX * 0.75, ey + gazeY * 0.75, 2.9, 0, Math.PI * 2);
           bctx.fill();
         }
+      } else {
+        // 05: 138-PAGE MANUSCRIPT BOOK — Open Bound Folio, Ink Spine & Turning Page Arc
+        bctx.translate(cx + sx * 1.8, cy + 2 + sy * 1.4);
+        const tilt = Math.sin(elapsed * 0.7) * 0.03 + sx * 0.03;
+        bctx.rotate(tilt);
+
+        // Heavy cover & page thickness shadow
+        const coverGrad = bctx.createLinearGradient(-34, -22, 34, 24);
+        coverGrad.addColorStop(0, '#444444');
+        coverGrad.addColorStop(0.5, '#121212');
+        coverGrad.addColorStop(1, '#000000');
+        bctx.fillStyle = coverGrad;
+        bctx.beginPath();
+        bctx.roundRect(-34, -20, 68, 44, 3);
+        bctx.fill();
+
+        // Left & right open pages
+        const leftPage = bctx.createLinearGradient(-30, 0, 0, 0);
+        leftPage.addColorStop(0, '#DCDCDC');
+        leftPage.addColorStop(0.85, '#F5F5F5');
+        leftPage.addColorStop(1, '#777777');
+        bctx.fillStyle = leftPage;
+        bctx.beginPath();
+        bctx.moveTo(-30, -17);
+        bctx.quadraticCurveTo(-15, -21, -1, -15);
+        bctx.lineTo(-1, 19);
+        bctx.quadraticCurveTo(-15, 14, -30, 18);
+        bctx.closePath();
+        bctx.fill();
+
+        const rightPage = bctx.createLinearGradient(0, 0, 30, 0);
+        rightPage.addColorStop(0, '#777777');
+        rightPage.addColorStop(0.18, '#F4F4F4');
+        rightPage.addColorStop(1, '#CFCFCF');
+        bctx.fillStyle = rightPage;
+        bctx.beginPath();
+        bctx.moveTo(1, -15);
+        bctx.quadraticCurveTo(15, -21, 30, -17);
+        bctx.lineTo(30, 18);
+        bctx.quadraticCurveTo(15, 14, 1, 19);
+        bctx.closePath();
+        bctx.fill();
+
+        // Printed ink blocks & bookmark ribbon swaying gently
+        bctx.fillStyle = '#181818';
+        for (let lineY = -10; lineY <= 8; lineY += 4.2) {
+          bctx.fillRect(-25, lineY, 19, 1.8);
+          bctx.fillRect(6, lineY, 18, 1.8);
+        }
+        const ribbonWave = Math.sin(elapsed * 1.9) * 3.5 + sx * 2.5;
+        bctx.strokeStyle = '#000000';
+        bctx.lineWidth = 2.2;
+        bctx.beginPath();
+        bctx.moveTo(0, 18);
+        bctx.quadraticCurveTo(ribbonWave * 0.5, 26, ribbonWave, 31);
+        bctx.stroke();
       }
       bctx.restore();
 
@@ -407,7 +476,18 @@ export function SpotlightPosterSection({
   sharedMotionRef?: MutableRefObject<SharedRisoMotion>;
   onPulse?: () => void;
 }) {
+  const [pdfModalItem, setPdfModalItem] = useState<SpotlightPosterItem | null>(null);
   const current = spotlights[activeNote] || spotlights[0];
+  const currentPdfResolved = resolveSpotlightAssetUrl(current.pdfUrl);
+
+  useEffect(() => {
+    if (!pdfModalItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPdfModalItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pdfModalItem]);
 
   return (
     <section
@@ -508,16 +588,40 @@ export function SpotlightPosterSection({
                 {current.caption}
               </p>
 
-              {current.targetPost && (
-                <button
-                  type="button"
-                  onClick={() => onOpenPost(current.targetPost!)}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#0A0C08] text-[#FFFFFF] font-sans-ui text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#0A0C08]/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span>Read Essay</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {current.pdfUrl && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPdfModalItem(current)}
+                      className="inline-flex items-center gap-2 px-5 py-3 bg-[#F21B0D] text-[#0A0C08] border-2 border-[#0A0C08] font-sans-ui text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <BookOpen className="w-4 h-4 stroke-[2.3]" />
+                      <span>Read Book PDF (138p)</span>
+                    </button>
+
+                    <a
+                      href={currentPdfResolved}
+                      download={current.pdfDownloadName || 'book.pdf'}
+                      className="inline-flex items-center gap-2 px-4 py-3 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-4 h-4 stroke-[2.2]" />
+                      <span>Download PDF</span>
+                    </a>
+                  </>
+                )}
+
+                {current.targetPost && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPost(current.targetPost!)}
+                    className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#0A0C08] text-[#FFFFFF] font-sans-ui text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#0A0C08]/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Read Essay</span>
+                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -555,6 +659,60 @@ export function SpotlightPosterSection({
           </span>
         </div>
       </div>
+
+      {/* 138-PAGE BOOK PDF READER MODAL */}
+      {pdfModalItem?.pdfUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="138-Page PDF Manuscript Reader"
+          className="fixed inset-0 z-50 bg-[#0A0C08]/88 p-3 sm:p-6 flex items-center justify-center"
+          onClick={() => setPdfModalItem(null)}
+        >
+          <div
+            className="w-full max-w-6xl h-[90dvh] bg-[#FFFFFF] border-2 border-[#0A0C08] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 sm:px-6 py-3.5 bg-[#0A0C08] text-[#FFFFFF] border-b-2 border-[#0A0C08] flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <p className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D]">
+                  {pdfModalItem.pdfMeta || '138 PAGES · PDF MANUSCRIPT'}
+                </p>
+                <h3 className="font-display italic font-bold text-xl sm:text-2xl truncate">
+                  {pdfModalItem.targetPost?.title || pdfModalItem.label}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <a
+                  href={resolveSpotlightAssetUrl(pdfModalItem.pdfUrl)}
+                  download={pdfModalItem.pdfDownloadName || 'book.pdf'}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F21B0D] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download PDF</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPdfModalItem(null)}
+                  aria-label="Close PDF reader"
+                  className="p-2 border border-[#FFFFFF]/40 text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 bg-[#F7F3EB]">
+              <iframe
+                src={resolveSpotlightAssetUrl(pdfModalItem.pdfUrl)}
+                title={pdfModalItem.targetPost?.title || '138-Page Book PDF'}
+                className="w-full h-full border-0 block"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import type { ArchiveSyncMeta, BlogPost, EssayHeading, EssayShelf } from '../types/blog.ts';
+import type { ArchiveFilter, ArchiveSyncMeta, BlogPost, EssayHeading, EssayShelf } from '../types/blog.ts';
 import {
   assignShortCodes,
   extractDateFromFilename,
@@ -343,6 +343,9 @@ export function parseMarkdownPost(
 
   const postId = slugifyId(normalizedPath);
 
+  const hasPhotos = /!\[[^\]]*\]\([^)]+\)|<img\b/i.test(cleanedBody);
+  const hasAudio = /\]\([^)]+\.(?:mp3|m4a|wav|ogg)(?:\?[^)]*)?\)|<audio\b/i.test(cleanedBody);
+
   return {
     id: postId,
     shortCode: hashPostIdToBase36(postId),
@@ -356,6 +359,8 @@ export function parseMarkdownPost(
     month,
     rawCategories: Array.from(new Set(rawCategories)),
     shelf,
+    hasPhotos,
+    hasAudio,
     language,
     excerpt,
     content: cleanedBody,
@@ -371,6 +376,13 @@ export function parseMarkdownPost(
     tamilContent,
     englishContent,
   };
+}
+
+export function matchesArchiveFilter(post: BlogPost, filter: ArchiveFilter): boolean {
+  if (filter === 'All') return true;
+  if (filter === 'Photos') return post.hasPhotos;
+  if (filter === 'Audio') return post.hasAudio;
+  return post.shelf === filter;
 }
 
 function sortPosts(posts: BlogPost[]): BlogPost[] {

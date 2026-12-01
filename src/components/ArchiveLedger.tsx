@@ -1,22 +1,25 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BlogPost, EssayShelf } from '../types/blog.ts';
+import type { ArchiveFilter, BlogPost } from '../types/blog.ts';
+import { matchesArchiveFilter } from '../lib/markdownPosts.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 
 interface ArchiveLedgerProps {
   posts: BlogPost[];
-  initialShelf?: EssayShelf | 'All';
+  initialShelf?: ArchiveFilter;
   onOpenPost: (post: BlogPost) => void;
   onBackToStory: () => void;
 }
 
-const SHELVES: { id: EssayShelf | 'All'; label: string }[] = [
+const SHELVES: { id: ArchiveFilter; label: string }[] = [
   { id: 'All', label: 'All' },
   { id: 'Life & Reflections', label: 'Life' },
   { id: 'Travel & Places', label: 'Travel' },
   { id: 'Code & Craft', label: 'Code' },
   { id: 'Tamil', label: 'Tamil' },
+  { id: 'Photos', label: 'Photos' },
+  { id: 'Audio', label: 'Audio' },
 ];
 
 export function ArchiveLedger({
@@ -25,7 +28,7 @@ export function ArchiveLedger({
   onOpenPost,
   onBackToStory,
 }: ArchiveLedgerProps) {
-  const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>(initialShelf);
+  const [selectedShelf, setSelectedShelf] = useState<ArchiveFilter>(initialShelf);
   const [selectedYear, setSelectedYear] = useState<number | 'All'>('All');
   const [query, setQuery] = useState('');
   const [viewMode, setViewMode] = useState<'ledger' | 'spines'>('ledger');
@@ -44,7 +47,7 @@ export function ArchiveLedger({
   const filteredPosts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return posts.filter((post) => {
-      if (selectedShelf !== 'All' && post.shelf !== selectedShelf) return false;
+      if (!matchesArchiveFilter(post, selectedShelf)) return false;
       if (selectedYear !== 'All' && post.year !== selectedYear) return false;
       if (!q) return true;
       return (
@@ -177,6 +180,7 @@ export function ArchiveLedger({
               <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Shelf filter">
                 {SHELVES.map((shelf) => {
                   const active = selectedShelf === shelf.id;
+                  const count = posts.filter((p) => matchesArchiveFilter(p, shelf.id)).length;
                   return (
                     <button
                       key={shelf.id}
@@ -184,13 +188,13 @@ export function ArchiveLedger({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setSelectedShelf(shelf.id)}
-                      className={`px-2.5 py-1 uppercase font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                      className={`px-2.5 py-1 uppercase font-bold cursor-pointer whitespace-nowrap shrink-0 tabular-nums transition-colors ${
                         active
                           ? 'bg-[#0A0C08] text-[#F21B0D]'
                           : 'border border-[#0A0C08]/40 text-[#0A0C08] hover:border-[#0A0C08]'
                       }`}
                     >
-                      {shelf.label}
+                      {shelf.label} ({count})
                     </button>
                   );
                 })}

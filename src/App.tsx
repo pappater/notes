@@ -15,7 +15,7 @@ import {
   type ResolvedShortLink,
   resolveExternalShortLink,
 } from './lib/urlShortener.ts';
-import type { BlogPost, EssayShelf } from './types/blog.ts';
+import type { ArchiveFilter, BlogPost } from './types/blog.ts';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -76,7 +76,7 @@ export default function App() {
 
   const initialRoute = useMemo(() => readRouteFromUrl(posts), [posts]);
   const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
-  const [archiveShelf, setArchiveShelf] = useState<EssayShelf | 'All'>('All');
+  const [archiveShelf, setArchiveShelf] = useState<ArchiveFilter>('All');
   const [openPostId, setOpenPostId] = useState<string | null>(initialRoute.postId);
   const [externalCode, setExternalCode] = useState<string | null>(initialRoute.externalCode);
   const [externalState, setExternalState] = useState<{
@@ -208,7 +208,7 @@ export default function App() {
   }, [activeView, pushRoute]);
 
   const handleNavigateView = useCallback(
-    (view: AppView, shelf: EssayShelf | 'All' = 'All') => {
+    (view: AppView, shelf: ArchiveFilter = 'All') => {
       if (view === 'archive') {
         setArchiveShelf(shelf);
       }

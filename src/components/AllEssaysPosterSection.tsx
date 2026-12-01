@@ -1,14 +1,17 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BlogPost, EssayShelf } from '../types/blog.ts';
+import type { ArchiveFilter, BlogPost } from '../types/blog.ts';
+import { matchesArchiveFilter } from '../lib/markdownPosts.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 
-const SHELF_FILTERS: { id: EssayShelf | 'All'; label: string }[] = [
+const SHELF_FILTERS: { id: ArchiveFilter; label: string }[] = [
   { id: 'All', label: 'All' },
   { id: 'Life & Reflections', label: 'Life' },
   { id: 'Travel & Places', label: 'Travel' },
   { id: 'Code & Craft', label: 'Code' },
   { id: 'Tamil', label: 'Tamil' },
+  { id: 'Photos', label: 'Photos' },
+  { id: 'Audio', label: 'Audio' },
 ];
 
 export function AllEssaysPosterSection({
@@ -18,17 +21,17 @@ export function AllEssaysPosterSection({
 }: {
   posts: BlogPost[];
   onOpenPost: (post: BlogPost) => void;
-  onOpenArchive: (shelf?: EssayShelf | 'All') => void;
+  onOpenArchive: (shelf?: ArchiveFilter) => void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [selectedShelf, setSelectedShelf] = useState<EssayShelf | 'All'>('All');
+  const [selectedShelf, setSelectedShelf] = useState<ArchiveFilter>('All');
   const [inlineQuery, setInlineQuery] = useState('');
   const [activePostId, setActivePostId] = useState<string>(posts[0]?.id || '');
 
   const filteredPosts = useMemo(() => {
     const q = inlineQuery.trim().toLowerCase();
     return posts.filter((post) => {
-      if (selectedShelf !== 'All' && post.shelf !== selectedShelf) return false;
+      if (!matchesArchiveFilter(post, selectedShelf)) return false;
       if (!q) return true;
       return (
         post.title.toLowerCase().includes(q) ||
@@ -72,10 +75,7 @@ export function AllEssaysPosterSection({
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-code text-xs">
             {SHELF_FILTERS.map((shelf) => {
               const active = selectedShelf === shelf.id;
-              const count =
-                shelf.id === 'All'
-                  ? posts.length
-                  : posts.filter((p) => p.shelf === shelf.id).length;
+              const count = posts.filter((p) => matchesArchiveFilter(p, shelf.id)).length;
               return (
                 <button
                   key={shelf.id}

@@ -51,34 +51,34 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
 
       {/* Dramatic Sweeping Noir Streetlamp Light Cone & Crimson Hatch Aura */}
       <motion.g
-        style={{ transformOrigin: '120px -20px' }}
+        style={{ transformOrigin: '240px -20px' }}
         animate={
           reducedMotion
-            ? { rotate: beamRotate, opacity: 0.7 }
+            ? { rotate: beamRotate, opacity: 0.72 }
             : {
-                rotate: [beamRotate - 1.8, beamRotate + 1.8, beamRotate - 1.8],
+                rotate: [beamRotate - 1.5, beamRotate + 1.5, beamRotate - 1.5],
                 opacity: [0.68, 0.92, 0.68],
               }
         }
         transition={{
-          rotate: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-          opacity: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' },
+          rotate: { duration: 5.2, repeat: Infinity, ease: 'easeInOut' },
+          opacity: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
         }}
       >
-        <polygon points="100,-18 220,-18 465,304 90,304" fill="url(#crimson-hatch)" opacity="0.28" />
-        <polygon points="145,-18 192,-18 390,304 168,304" fill="#C93322" opacity="0.06" />
-        <line x1="145" y1="-18" x2="168" y2="304" stroke="#C93322" strokeWidth="1" strokeDasharray="5 4" opacity="0.4" />
-        <line x1="192" y1="-18" x2="390" y2="304" stroke="#111316" strokeWidth="0.9" strokeDasharray="3 5" opacity="0.25" />
+        <polygon points="180,-18 320,-18 528,304 168,304" fill="url(#crimson-hatch)" opacity="0.28" />
+        <polygon points="228,-18 286,-18 468,304 238,304" fill="#C93322" opacity="0.065" />
+        <line x1="228" y1="-18" x2="238" y2="304" stroke="#C93322" strokeWidth="1" strokeDasharray="5 4" opacity="0.42" />
+        <line x1="286" y1="-18" x2="468" y2="304" stroke="#111316" strokeWidth="0.9" strokeDasharray="3 5" opacity="0.24" />
       </motion.g>
 
-      {/* Wind-Whipped Woodcut Speed & Rain-Draft Streaks */}
+      {/* Wind-Whipped Woodcut Rain-Draft & Street Streaks */}
       {!reducedMotion && (
-        <g opacity="0.55">
+        <g opacity="0.52">
           {[
-            { x1: 30, y: 74, len: 68, dur: 2.1, delay: 0 },
-            { x1: 80, y: 128, len: 92, dur: 1.7, delay: 0.5 },
-            { x1: 12, y: 184, len: 56, dur: 2.4, delay: 1.1 },
-            { x1: 110, y: 244, len: 74, dur: 1.9, delay: 0.3 },
+            { x1: 60, y: 68, len: 74, dur: 2.3, delay: 0 },
+            { x1: 120, y: 124, len: 98, dur: 1.85, delay: 0.55 },
+            { x1: 40, y: 186, len: 62, dur: 2.5, delay: 1.1 },
+            { x1: 150, y: 242, len: 80, dur: 2.0, delay: 0.3 },
           ].map((streak, i) => (
             <motion.line
               key={`wind-${i}`}
@@ -90,8 +90,8 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
               strokeWidth={i === 1 ? 1.5 : 1.1}
               strokeLinecap="round"
               animate={{
-                x: [90, -140],
-                opacity: [0, 0.75, 0],
+                x: [90, -150],
+                opacity: [0, 0.72, 0],
               }}
               transition={{
                 duration: streak.dur,
@@ -109,107 +109,98 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
       <line x1="0" y1="312" x2="540" y2="312" stroke="#111316" strokeWidth="1.2" />
       <rect x="0" y="312" width="540" height="18" fill="url(#pavement-dots)" />
 
-      {/* Dramatic Long Sidewalk Cast Shadow — stretches & breathes in sync with stride */}
+      {/* Dramatic Long Sidewalk Cast Shadow — tethered cleanly behind his heels */}
       <motion.g
-        style={{ transformOrigin: '220px 304px' }}
+        style={{ transformOrigin: '365px 304px' }}
         animate={
           reducedMotion
             ? {}
             : {
-                scaleX: [0.96, 1.07, 0.96, 1.04, 0.96],
-                skewX: [-2, 3, -2, 2, -2],
+                scaleX: [0.97, 1.05, 0.97],
+                skewX: [-1.5, 2, -1.5],
               }
         }
-        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
       >
-        <polygon points="116,304 516,284 532,304 128,312" fill="#111316" opacity="0.92" />
-        <polygon points="92,304 148,298 180,304 96,308" fill="url(#ink-hatch)" />
+        <polygon points="108,304 426,288 438,304 114,311" fill="#111316" opacity="0.88" />
+        <polygon points="82,304 148,298 184,304 88,308" fill="url(#ink-hatch)" />
       </motion.g>
 
-      {/* PRIMARY FIGURE: TAILORED TRENCH-COAT FLÂNEUR IN DRAMATIC ARTICULATED STRIDE */}
-      <motion.g
-        key={`stride-surge-${activeIdx}`}
-        initial={reducedMotion ? false : { x: -16, opacity: 0.85 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      >
+      {/* PRIMARY FIGURE (BOTTOM-RIGHT STAGE): WEIGHTED NOIR FLÂNEUR WITH GROUNDED STANCE & FLOWING COAT */}
+      <g transform="translate(115, 0)">
+        {/* Shoes firmly grounded on the sidewalk line y=304 (never lifting or clipping through the floor) */}
+        <g>
+          {/* Rear leg & shoe grounded firmly */}
+          <path d="M 220 198 L 154 293 L 130 293 L 198 194 Z" fill="#111316" />
+          <path d="M 192 214 L 146 289 L 137 289 L 185 214 Z" fill="url(#ink-hatch)" />
+          <line x1="132" y1="288" x2="154" y2="288" stroke="#FFFFFF" strokeWidth="1.6" />
+          <path d="M 128 293 L 158 293 L 161 301 L 146 303 L 112 303 L 117 297 Z" fill="#111316" />
+          <path d="M 121 297 L 139 296" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+
+          {/* Front advancing leg & oxford shoe grounded firmly */}
+          <path d="M 254 196 L 296 293 L 320 293 L 285 190 Z" fill="#111316" />
+          <path d="M 278 202 L 311 289 L 300 289 L 270 206 Z" fill="#FFFFFF" opacity="0.88" />
+          <path d="M 275 212 L 296 276" stroke="#111316" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="296" y1="288" x2="319" y2="288" stroke="#FFFFFF" strokeWidth="1.6" />
+          <path d="M 294 293 L 326 293 L 343 300 L 342 304 L 292 304 Z" fill="#111316" />
+          <path d="M 314 296 L 333 299" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+        </g>
+
+        {/* Upper torso & coat breathe and shift forward smoothly around the hips */}
         <motion.g
-          style={{ transformOrigin: '250px 295px' }}
+          style={{ transformOrigin: '250px 202px' }}
           animate={
             reducedMotion
-              ? {}
+              ? { rotate: 0, y: 0 }
               : {
-                  y: [0, -7, 0, -6, 0],
-                  rotate: [0.6, 2.2, 0.4, 2.0, 0.6],
+                  rotate: [
+                    activeIdx % 2 === 0 ? -0.6 : 0.4,
+                    activeIdx % 2 === 0 ? 1.8 : 2.6,
+                    activeIdx % 2 === 0 ? -0.6 : 0.4,
+                  ],
+                  y: [0, -2.5, 0],
                 }
           }
-          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
         >
-          {/* Rear Swing Arm Silhouette (behind torso) */}
+          {/* Rear Swing Arm (gentle natural counterweight sway) */}
           <motion.g
             style={{ transformOrigin: '290px 88px' }}
-            animate={reducedMotion ? {} : { rotate: [-14, 15, -14] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            animate={reducedMotion ? {} : { rotate: [-4, 5, -4] }}
+            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
           >
             <path d="M 294 84 L 308 132 L 302 164 L 290 160 L 293 128 L 284 96 Z" fill="#111316" />
             <path d="M 292 161 L 301 163 L 300 174 L 291 171 Z" fill="#FFFFFF" stroke="#111316" strokeWidth="1.8" />
           </motion.g>
 
-          {/* Rear Trailing Leg (articulated from hip) */}
-          <motion.g
-            style={{ transformOrigin: '215px 198px' }}
-            animate={reducedMotion ? {} : { rotate: [-10, 14, -10] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <path d="M 220 198 L 154 293 L 130 293 L 198 194 Z" fill="#111316" />
-            <path d="M 192 214 L 146 289 L 137 289 L 185 214 Z" fill="url(#ink-hatch)" />
-            <line x1="132" y1="288" x2="154" y2="288" stroke="#FFFFFF" strokeWidth="1.6" />
-            <path d="M 128 293 L 158 293 L 161 301 L 146 303 L 112 303 L 117 297 Z" fill="#111316" />
-            <path d="M 121 297 L 139 296" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
-          </motion.g>
-
-          {/* Front Advancing Leg (counter-articulated from hip) */}
-          <motion.g
-            style={{ transformOrigin: '268px 195px' }}
-            animate={reducedMotion ? {} : { rotate: [11, -13, 11] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <path d="M 254 196 L 296 293 L 320 293 L 285 190 Z" fill="#111316" />
-            <path d="M 278 202 L 311 289 L 300 289 L 270 206 Z" fill="#FFFFFF" opacity="0.88" />
-            <path d="M 275 212 L 296 276" stroke="#111316" strokeWidth="2.2" strokeLinecap="round" />
-            <line x1="296" y1="288" x2="319" y2="288" stroke="#FFFFFF" strokeWidth="1.6" />
-            <path d="M 294 293 L 326 293 L 343 300 L 342 304 L 292 304 Z" fill="#111316" />
-            <path d="M 314 296 L 333 299" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
-          </motion.g>
-
-          {/* Billowing Trench Coat Skirt Flare (reacts to wind & step) */}
+          {/* Billowing Trench Coat Tail Flare (layered cloth wave in evening wind) */}
           <motion.g
             style={{ transformOrigin: '235px 140px' }}
             animate={
               reducedMotion
                 ? {}
                 : {
-                    rotate: [0, 3.8, -1.2, 3.2, 0],
-                    skewX: [0, 4.5, -1, 3.5, 0],
+                    rotate: [0, 5.5, 1.5, 6.5, 0],
+                    skewX: [0, 6.5, 1.8, 5.2, 0],
                   }
             }
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            transition={{ duration: 2.9, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <path d="M 212 135 L 182 204 L 222 204 L 245 140 Z" fill="#111316" />
-            <path d="M 192 195 L 214 148 M 204 199 L 222 158" stroke="#FFFFFF" strokeWidth="1.35" strokeLinecap="round" />
+            <path d="M 212 135 L 176 205 L 222 204 L 245 140 Z" fill="#111316" />
+            <path d="M 188 196 L 214 148 M 202 199 L 222 158" stroke="#FFFFFF" strokeWidth="1.35" strokeLinecap="round" />
           </motion.g>
 
           {/* Structured Trench Coat / Blazer Torso with Dynamic Fold Planes */}
           <path d="M 232 76 L 254 71 L 269 116 L 281 74 L 296 81 L 302 128 L 298 196 L 204 206 L 194 152 Z" fill="#111316" />
 
-          {/* Crisp Dress Shirt Collar & Dramatic Crimson Tie Accent */}
+          {/* Crisp Dress Shirt Collar & Dramatic Crimson Tie Accent catching the wind */}
           <polygon points="251,72 281,74 274,118 259,110" fill="#FFFFFF" stroke="#111316" strokeWidth="2" />
           <motion.polygon
             points="268,78 275,78 273,115 267,108"
             fill="#C93322"
             style={{ transformOrigin: '271px 78px' }}
-            animate={reducedMotion ? {} : { rotate: [0, 5, -2, 4, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            animate={reducedMotion ? {} : { rotate: [0, 7, -2, 5, 0] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
           />
 
           {/* High-contrast light catch on left shoulder, notched lapel & sleeve drape */}
@@ -224,11 +215,11 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
           <path d="M 205 196 L 222 146 M 218 199 L 233 158 M 277 195 L 286 142" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
           <path d="M 206 168 L 234 156 L 228 198 L 201 202 Z" fill="url(#ink-cross)" opacity="0.65" />
 
-          {/* Sculpted Head Profile, Glasses Lens Glint & Hair Sweep */}
+          {/* Sculpted Head Profile, Glasses Lens Glint & Contemplative Turn */}
           <motion.g
             style={{ transformOrigin: '264px 72px' }}
-            animate={reducedMotion ? {} : { rotate: [-1.8, 2.4, -1.8] }}
-            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            animate={reducedMotion ? {} : { rotate: [-1.4, 2.2, -1.4] }}
+            transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
           >
             <path
               d="M 244 48 C 242 29, 255 18, 272 20 C 287 22, 294 34, 290 48 L 285 62 L 266 66 L 263 75 L 246 72 L 246 58 Z"
@@ -246,16 +237,16 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
               strokeLinejoin="round"
               fill="#FFFFFF"
             />
-            {/* Dramatic Anime/Noir Glint sweeping across Eyeglass Frame */}
+            {/* Dramatic Noir Glint sweeping across Eyeglass Frame */}
             <g clipPath="url(#glasses-lens-clip)">
               <rect x="275" y="40" width="11" height="7" fill="#FFFFFF" opacity="0.35" />
               {!reducedMotion && (
                 <motion.polygon
                   points="270,39 275,39 271,48 266,48"
                   fill="#C93322"
-                  opacity="0.85"
+                  opacity="0.9"
                   animate={{ x: [-4, 22, 22] }}
-                  transition={{ duration: 2.8, repeat: Infinity, repeatDelay: 0.9, ease: 'easeInOut' }}
+                  transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 1.0, ease: 'easeInOut' }}
                 />
               )}
             </g>
@@ -270,11 +261,11 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             />
           </motion.g>
 
-          {/* Forward Arm with Cuff & Hand Clutching Rolled Essay Folio */}
+          {/* Forward Arm Clutching Rolled Essay Folio with Fluttering Crimson Ribbon */}
           <motion.g
             style={{ transformOrigin: '236px 84px' }}
-            animate={reducedMotion ? {} : { rotate: [10, -11, 10] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            animate={reducedMotion ? {} : { rotate: [-2.8, 2.8, -2.8] }}
+            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
           >
             <path d="M 230 78 L 210 132 L 226 164 L 242 158 L 228 130 L 244 92 Z" fill="#111316" />
             <polygon points="227,156 241,152 244,159 229,163" fill="#FFFFFF" stroke="#111316" strokeWidth="1.4" />
@@ -282,66 +273,19 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             <polygon points="238,166 266,158 272,175 243,182" fill="#FFFFFF" stroke="#111316" strokeWidth="2" />
             <line x1="244" y1="170" x2="264" y2="164" stroke="#C93322" strokeWidth="1.6" />
             <line x1="246" y1="175" x2="262" y2="170" stroke="#111316" strokeWidth="1.3" />
+            {/* Crimson bookmark ribbon fluttering off the rolled manuscript */}
+            <motion.path
+              d="M 267 167 Q 277 172 284 168"
+              stroke="#C93322"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+              style={{ transformOrigin: '267px 167px' }}
+              animate={reducedMotion ? {} : { rotate: [-6, 10, -6] }}
+              transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+            />
           </motion.g>
         </motion.g>
-      </motion.g>
-
-      {/* SECONDARY EDITORIAL COLLAGE CLUSTER */}
-      <g transform="translate(370, 146)">
-        {/* Standing distant witness leaning subtly to watch him pass */}
-        <g transform="translate(0, 26)">
-          <motion.g
-            style={{ transformOrigin: '16px 98px' }}
-            animate={reducedMotion ? {} : { rotate: [-1.2, 1.5, -1.2] }}
-            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <circle cx="16" cy="11" r="6.5" fill="#111316" />
-            <line x1="8" y1="8" x2="24" y2="8" stroke="#111316" strokeWidth="2.2" />
-            <path d="M 8 19 L 24 19 L 27 64 L 5 64 Z" fill="#111316" />
-            <line x1="16" y1="22" x2="16" y2="62" stroke="#FFFFFF" strokeWidth="1.2" />
-            <path d="M 10 64 L 9 98 M 22 64 L 23 98" stroke="#111316" strokeWidth="4" strokeLinecap="round" />
-          </motion.g>
-        </g>
-
-        {/* Kneeling ink-sketch observer examining fluttering pavement notes */}
-        <g transform="translate(36, 76)">
-          <circle cx="28" cy="14" r="6" fill="#111316" />
-          <path d="M 14 22 L 32 18 L 28 36 L 6 42 Z" fill="#111316" />
-          <path d="M 29 24 L 38 45 M 10 38 L 4 50 L 22 50" stroke="#111316" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-          {/* Tiny ink sheet fluttering in street draft */}
-          <motion.polygon
-            points="34,47 58,43 62,51 38,54"
-            fill="#FFFFFF"
-            stroke="#111316"
-            strokeWidth="1.6"
-            style={{ transformOrigin: '36px 50px' }}
-            animate={reducedMotion ? {} : { rotate: [0, -6, 2, -4, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </g>
-
-        {/* Hand-Drawn Editorial Stamp Seal — slams cleanly on perspective switch */}
-        <g transform="translate(56, 6)">
-          <motion.g
-            key={`stamp-${activeIdx}`}
-            style={{ transformOrigin: '48px 29px' }}
-            initial={reducedMotion ? false : { scale: 1.28, rotate: -9, opacity: 0.4 }}
-            animate={{ scale: 1, rotate: -1.5, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-          >
-            <rect x="0" y="0" width="96" height="58" fill="#FFFFFF" stroke="#111316" strokeWidth="2.2" />
-            <rect x="3" y="3" width="90" height="52" fill="none" stroke="#111316" strokeWidth="1" strokeDasharray="3 2" />
-            <text x="10" y="21" fill="#111316" className="font-sans-ui text-[13px] font-black tracking-tight">
-              IN TRANSIT
-            </text>
-            <text x="10" y="35" fill="#C93322" className="font-display italic text-[13px] font-black">
-              perspective
-            </text>
-            <text x="10" y="48" fill="#111316" className="font-mono-code text-[10px] font-bold tabular-nums">
-              PLATE 0{activeIdx + 1} / 04
-            </text>
-          </motion.g>
-        </g>
       </g>
     </svg>
   );

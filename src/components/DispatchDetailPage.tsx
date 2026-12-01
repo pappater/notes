@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import { type ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { BlogPost } from '../types/blog.ts';
 import { buildShortPostUrl } from '../lib/shortCode.ts';
@@ -45,7 +45,144 @@ function resolveMediaUrl(url?: string): string {
   return `${ASSET_BASE_PREFIX}${url}`;
 }
 
-function MarkdownProseBlock({
+const REMARK_PLUGINS = [remarkGfm];
+
+const MARKDOWN_COMPONENTS: Components = {
+  h1: ({ children }) => (
+    <h2
+      id={slugifyNodeText(children)}
+      className="font-sans-ui font-black uppercase tracking-[-0.04em] text-2xl sm:text-4xl leading-[0.96] pt-4 pb-2 scroll-mt-20 text-[#0A0C08]"
+    >
+      {children}
+    </h2>
+  ),
+  h2: ({ children }) => (
+    <h2
+      id={slugifyNodeText(children)}
+      className="font-sans-ui font-black tracking-[-0.03em] text-2xl sm:text-3xl leading-[1.06] pt-3 pb-1 scroll-mt-20 text-[#0A0C08]"
+    >
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3
+      id={slugifyNodeText(children)}
+      className="font-sans-ui font-black tracking-[-0.025em] text-xl sm:text-2xl pt-4 scroll-mt-20 text-[#0A0C08]"
+    >
+      {children}
+    </h3>
+  ),
+  p: ({ children }) => <p className="leading-[inherit]">{children}</p>,
+  img: ({ src, alt }) => {
+    const resolved = resolveMediaUrl(src);
+    return (
+      <span className="block my-6">
+        <img
+          src={resolved}
+          alt={alt || ''}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="w-full h-auto border-2 border-[#0A0C08] bg-[#F7F3EB] block"
+        />
+        {alt && (
+          <span className="block mt-2 font-mono-code text-[11px] font-bold text-[#0A0C08]/65">
+            {alt}
+          </span>
+        )}
+      </span>
+    );
+  },
+  a: ({ href, children }) => {
+    if (href && /\.(mp3|m4a|wav|ogg)(\?.*)?$/i.test(href)) {
+      const resolved = resolveMediaUrl(href);
+      return (
+        <span className="block my-5 border-2 border-[#0A0C08] bg-[#F7F3EB] p-4 space-y-2.5 not-italic">
+          <span className="flex items-center justify-between gap-3 font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
+            <span>{children}</span>
+            <span className="text-[#F21B0D] shrink-0">AUDIO</span>
+          </span>
+          <audio
+            controls
+            preload="metadata"
+            src={resolved}
+            className="w-full h-10 block"
+          />
+        </span>
+      );
+    }
+    if (href && /\.(mp4|webm|mov)(\?.*)?$/i.test(href)) {
+      const resolved = resolveMediaUrl(href);
+      return (
+        <span className="block my-6 border-2 border-[#0A0C08] bg-[#0A0C08] p-2 space-y-2 not-italic">
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            src={resolved}
+            className="w-full h-auto max-h-[540px] block bg-[#0A0C08]"
+          />
+          <span className="block px-1 pb-1 font-mono-code text-[11px] font-bold text-[#FFFFFF]/80">
+            {children}
+          </span>
+        </span>
+      );
+    }
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[#F21B0D] font-bold underline decoration-[#F21B0D]/45 underline-offset-4 hover:decoration-[#F21B0D] transition-colors"
+      >
+        {children}
+      </a>
+    );
+  },
+  blockquote: ({ children }) => (
+    <blockquote className="my-8 p-5 sm:p-7 border-2 border-[#0A0C08] bg-[#F21B0D] font-display italic font-bold text-xl sm:text-3xl text-[#0A0C08] leading-snug">
+      {children}
+    </blockquote>
+  ),
+  ul: ({ children }) => (
+    <ul className="list-disc pl-6 space-y-2.5 marker:text-[#F21B0D]">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="list-decimal pl-6 space-y-2.5 marker:text-[#0A0C08] font-bold tabular-nums">
+      {children}
+    </ol>
+  ),
+  hr: () => <hr className="my-10 border-t-2 border-[#0A0C08]" />,
+  code: ({ className, children, ...props }) => {
+    const isBlock =
+      Boolean(className?.includes('language-')) || String(children).includes('\n');
+    if (isBlock) {
+      return (
+        <code
+          className={`font-mono-code text-[13px] leading-relaxed ${className || ''}`}
+          {...props}
+        >
+          {children}
+        </code>
+      );
+    }
+    return (
+      <code
+        className="font-mono-code text-[0.85em] px-1.5 py-0.5 bg-[#0A0C08]/8 text-[#F21B0D] border border-[#0A0C08]/25"
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  },
+  pre: ({ children }) => (
+    <pre className="my-7 p-4 sm:p-5 overflow-x-auto bg-[#0A0C08] text-[#FFFFFF] border-2 border-[#0A0C08] text-sm">
+      {children}
+    </pre>
+  ),
+};
+
+const MarkdownProseBlock = memo(function MarkdownProseBlock({
   markdown,
   bodyFontClass,
 }: {
@@ -54,145 +191,12 @@ function MarkdownProseBlock({
 }) {
   return (
     <div className={`editorial-prose space-y-6 text-[#0A0C08]/92 ${bodyFontClass}`}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          h1: ({ children }) => (
-            <h2
-              id={slugifyNodeText(children)}
-              className="font-sans-ui font-black uppercase tracking-[-0.04em] text-2xl sm:text-4xl leading-[0.96] pt-4 pb-2 scroll-mt-20 text-[#0A0C08]"
-            >
-              {children}
-            </h2>
-          ),
-          h2: ({ children }) => (
-            <h2
-              id={slugifyNodeText(children)}
-              className="font-sans-ui font-black tracking-[-0.03em] text-2xl sm:text-3xl leading-[1.06] pt-3 pb-1 scroll-mt-20 text-[#0A0C08]"
-            >
-              {children}
-            </h2>
-          ),
-          h3: ({ children }) => (
-            <h3
-              id={slugifyNodeText(children)}
-              className="font-sans-ui font-black tracking-[-0.025em] text-xl sm:text-2xl pt-4 scroll-mt-20 text-[#0A0C08]"
-            >
-              {children}
-            </h3>
-          ),
-          p: ({ children }) => <p className="leading-[inherit]">{children}</p>,
-          img: ({ src, alt }) => {
-            const resolved = resolveMediaUrl(src);
-            return (
-              <span className="block my-6">
-                <img
-                  src={resolved}
-                  alt={alt || ''}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-auto border-2 border-[#0A0C08] bg-[#F7F3EB] block"
-                />
-                {alt && (
-                  <span className="block mt-2 font-mono-code text-[11px] font-bold text-[#0A0C08]/65">
-                    {alt}
-                  </span>
-                )}
-              </span>
-            );
-          },
-          a: ({ href, children }) => {
-            if (href && /\.(mp3|m4a|wav|ogg)(\?.*)?$/i.test(href)) {
-              return (
-                <span className="block my-5 border-2 border-[#0A0C08] bg-[#F7F3EB] p-4 space-y-2.5 not-italic">
-                  <span className="flex items-center justify-between gap-3 font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
-                    <span>{children}</span>
-                    <span className="text-[#F21B0D] shrink-0">AUDIO</span>
-                  </span>
-                  <audio
-                    controls
-                    preload="metadata"
-                    src={resolveMediaUrl(href)}
-                    className="w-full h-10 block"
-                  />
-                </span>
-              );
-            }
-            if (href && /\.(mp4|webm|mov)(\?.*)?$/i.test(href)) {
-              return (
-                <span className="block my-6 border-2 border-[#0A0C08] bg-[#0A0C08] p-2 space-y-2 not-italic">
-                  <video
-                    controls
-                    playsInline
-                    preload="metadata"
-                    src={resolveMediaUrl(href)}
-                    className="w-full h-auto max-h-[540px] block bg-[#0A0C08]"
-                  />
-                  <span className="block px-1 pb-1 font-mono-code text-[11px] font-bold text-[#FFFFFF]/80">
-                    {children}
-                  </span>
-                </span>
-              );
-            }
-            return (
-              <a
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[#F21B0D] font-bold underline decoration-[#F21B0D]/45 underline-offset-4 hover:decoration-[#F21B0D] transition-colors"
-              >
-                {children}
-              </a>
-            );
-          },
-          blockquote: ({ children }) => (
-            <blockquote className="my-8 p-5 sm:p-7 border-2 border-[#0A0C08] bg-[#F21B0D] font-display italic font-bold text-xl sm:text-3xl text-[#0A0C08] leading-snug">
-              {children}
-            </blockquote>
-          ),
-          ul: ({ children }) => (
-            <ul className="list-disc pl-6 space-y-2.5 marker:text-[#F21B0D]">{children}</ul>
-          ),
-          ol: ({ children }) => (
-            <ol className="list-decimal pl-6 space-y-2.5 marker:text-[#0A0C08] font-bold tabular-nums">
-              {children}
-            </ol>
-          ),
-          hr: () => <hr className="my-10 border-t-2 border-[#0A0C08]" />,
-          code: ({ className, children, ...props }) => {
-            const isBlock =
-              Boolean(className?.includes('language-')) || String(children).includes('\n');
-            if (isBlock) {
-              return (
-                <code
-                  className={`font-mono-code text-[13px] leading-relaxed ${className || ''}`}
-                  {...props}
-                >
-                  {children}
-                </code>
-              );
-            }
-            return (
-              <code
-                className="font-mono-code text-[0.85em] px-1.5 py-0.5 bg-[#0A0C08]/8 text-[#F21B0D] border border-[#0A0C08]/25"
-                {...props}
-              >
-                {children}
-              </code>
-            );
-          },
-          pre: ({ children }) => (
-            <pre className="my-7 p-4 sm:p-5 overflow-x-auto bg-[#0A0C08] text-[#FFFFFF] border-2 border-[#0A0C08] text-sm">
-              {children}
-            </pre>
-          ),
-        }}
-      >
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
         {markdown || '*This markdown file has no body text yet.*'}
       </ReactMarkdown>
     </div>
   );
-}
+});
 
 export function DispatchDetailPage({
   post,
@@ -206,7 +210,7 @@ export function DispatchDetailPage({
   const [fontPair, setFontPair] = useState<FontPair>('editorial');
   const [bilingualView, setBilingualView] = useState<BilingualView>('en');
   const [copied, setCopied] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const hasBilingualScenes = Boolean(post.bilingualScenes && post.bilingualScenes.length > 0);
 
@@ -221,16 +225,19 @@ export function DispatchDetailPage({
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    setScrollProgress(0);
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = 'scaleX(0)';
+    }
     setBilingualView('en');
   }, [post.id]);
 
   useEffect(() => {
     const onScroll = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(
-        scrollable <= 0 ? 1 : Math.min(1, Math.max(0, window.scrollY / scrollable))
-      );
+      const ratio = scrollable <= 0 ? 1 : Math.min(1, Math.max(0, window.scrollY / scrollable));
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -403,8 +410,9 @@ export function DispatchDetailPage({
 
         <div aria-hidden="true" className="h-[3px] w-full bg-transparent">
           <div
+            ref={progressBarRef}
             className="h-full bg-[#F21B0D] origin-left transition-transform duration-100 ease-out"
-            style={{ transform: `scaleX(${scrollProgress})` }}
+            style={{ transform: 'scaleX(0)' }}
           />
         </div>
       </div>

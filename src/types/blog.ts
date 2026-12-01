@@ -4,6 +4,8 @@ export type EssayShelf =
   | 'Code & Craft'
   | 'Tamil';
 
+export type ArchiveFilter = EssayShelf | 'All' | 'Photos' | 'Audio';
+
 export interface EssayHeading {
   id: string;
   text: string;
@@ -23,6 +25,8 @@ export interface BlogPost {
   month: number;
   rawCategories: string[];
   shelf: EssayShelf;
+  hasPhotos: boolean;
+  hasAudio: boolean;
   language: 'en' | 'ta' | 'mixed';
   excerpt: string;
   content: string;

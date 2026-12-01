@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight, Link2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BlogPost } from '../types/blog.ts';
+import type { ArchiveFilter, BlogPost } from '../types/blog.ts';
 import { AllEssaysPosterSection } from './AllEssaysPosterSection.tsx';
 import { MirrorPrintStage, type SharedRisoMotion } from './MirrorPrintStage.tsx';
 import { PerspectivesPosterSection } from './PerspectivesPosterSection.tsx';
@@ -14,7 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
 interface LandingPageProps {
   posts: BlogPost[];
   onOpenPost: (post: BlogPost) => void;
-  onOpenArchive: (shelf?: BlogPost['shelf'] | 'All') => void;
+  onOpenArchive: (shelf?: ArchiveFilter) => void;
   onOpenShortener?: () => void;
   onScrollToSection?: (id: string) => void;
 }
@@ -55,6 +55,7 @@ export function LandingPage({
     const muharramPost = findPostByHints(posts, ['muharram-at-charminar']);
     const uglyPost = findPostByHints(posts, ['but-ugly']);
     const needlePost = findPostByHints(posts, ['girl-with-the-needle']);
+    const cluelessBookPost = findPostByHints(posts, ['archive-of-a-clueless-man']);
 
     const featureDispatches: {
       post: BlogPost;
@@ -86,7 +87,14 @@ export function LandingPage({
         Boolean(item.post)
     );
 
-    return { blackWhitePost, muharramPost, uglyPost, needlePost, featureDispatches };
+    return {
+      blackWhitePost,
+      muharramPost,
+      uglyPost,
+      needlePost,
+      cluelessBookPost,
+      featureDispatches,
+    };
   }, [posts]);
 
   const spotlights: SpotlightPosterItem[] = useMemo(
@@ -131,6 +139,20 @@ export function LandingPage({
         footerScript: 'நிழலும் ஒளியும் — CINEMA',
         targetPost: curated.needlePost || posts[3],
       },
+      {
+        id: 'clueless-book-138',
+        label: '138p Book PDF',
+        quote:
+          'Going round and round like a squirrel on a wheel—138 pages of tea shops, Tamil Nadu road notes, and raw ink margins kept unpolished.',
+        caption:
+          'Archive of a clueless man. — complete 138-page manuscript PDF paired with sketches, reading margins, and street dispatches.',
+        stackedWords: ['Archive', 'Clueless', '138 Pages'],
+        footerScript: '138 PAGES · COMPLETE PDF MANUSCRIPT',
+        targetPost: curated.cluelessBookPost || posts[0],
+        pdfUrl: 'assets/aistudio/Aoasm_mergedV1_78227cee.pdf',
+        pdfDownloadName: 'Archive-of-a-clueless-man-138p.pdf',
+        pdfMeta: '138 PAGES · 37 MB PDF',
+      },
     ],
     [curated, posts]
   );
@@ -148,21 +170,6 @@ export function LandingPage({
         stagger: 0.06,
         ease: 'power3.out',
       });
-
-      gsap.fromTo(
-        '.marquee-track',
-        { xPercent: -4 },
-        {
-          xPercent: 4,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.marquee-band',
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 1,
-          },
-        }
-      );
     }, containerRef);
 
     const timer = window.setTimeout(() => ScrollTrigger.refresh(), 250);
@@ -332,16 +339,6 @@ export function LandingPage({
           </div>
         </div>
       </section>
-
-      {/* FULL-BLEED KINETIC PAVEMENT TICKER STITCHING HERO TO SPOTLIGHT */}
-      <div
-        aria-hidden="true"
-        className="marquee-band py-4 border-b-2 border-[#0A0C08] overflow-hidden bg-[#0A0C08] text-[#FFFFFF] select-none"
-      >
-        <div className="marquee-track whitespace-nowrap font-sans-ui font-black text-xl sm:text-3xl tracking-[-0.03em] uppercase">
-          01 SILVER SCREEN &nbsp;&bull;&nbsp; 02 CHARMINAR DUSK &nbsp;&bull;&nbsp; 03 MONSOON MOTHS &nbsp;&bull;&nbsp; 04 GIT HOOKS &nbsp;&bull;&nbsp; 05 தமிழ் NOTES &nbsp;&bull;&nbsp; 01 SILVER SCREEN
-        </div>
-      </div>
 
       {/* SPREAD 01: MONOCHROME BLACK & WHITE ZINE POSTER SPOTLIGHT (EDGE-TO-EDGE) */}
       <SpotlightPosterSection
