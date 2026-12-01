@@ -12,6 +12,8 @@ const SHELF_FILTERS: { id: ArchiveFilter; label: string }[] = [
   { id: 'Tamil', label: 'Tamil' },
   { id: 'Photos', label: 'Photos' },
   { id: 'Audio', label: 'Audio' },
+  { id: 'The Blank Man', label: 'The Blank Man' },
+  { id: 'Clueless Man - 2', label: 'Clueless Man - 2' },
 ];
 
 export function AllEssaysPosterSection({

@@ -4,7 +4,13 @@ export type EssayShelf =
   | 'Code & Craft'
   | 'Tamil';
 
-export type ArchiveFilter = EssayShelf | 'All' | 'Photos' | 'Audio';
+export type ArchiveFilter =
+  | EssayShelf
+  | 'All'
+  | 'Photos'
+  | 'Audio'
+  | 'The Blank Man'
+  | 'Clueless Man - 2';
 
 export interface EssayHeading {
   id: string;

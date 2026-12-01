@@ -382,6 +382,18 @@ export function matchesArchiveFilter(post: BlogPost, filter: ArchiveFilter): boo
   if (filter === 'All') return true;
   if (filter === 'Photos') return post.hasPhotos;
   if (filter === 'Audio') return post.hasAudio;
+  if (filter === 'The Blank Man') {
+    return (
+      Boolean(post.series?.toLowerCase().includes('blank man')) ||
+      post.rawCategories.some((c) => c.toLowerCase() === 'blank-man')
+    );
+  }
+  if (filter === 'Clueless Man - 2') {
+    return (
+      post.series?.toLowerCase() === 'clueless man - 2' ||
+      post.rawCategories.some((c) => c.toLowerCase() === 'clueless-man-2')
+    );
+  }
   return post.shelf === filter;
 }
 
