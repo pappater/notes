@@ -1,4 +1,12 @@
-import type { ArchiveFilter, ArchiveSyncMeta, BlogPost, EssayHeading, EssayShelf } from '../types/blog.ts';
+import type {
+  ArchiveFilter,
+  ArchiveSyncMeta,
+  BlogPost,
+  EssayHeading,
+  EssayShelf,
+  FlowProductionPack,
+  FlowShot,
+} from '../types/blog.ts';
 import {
   assignShortCodes,
   extractDateFromFilename,
@@ -125,6 +133,59 @@ function cleanJekyllMarkdown(body: string): string {
   cleaned = cleaned.replace(/\{%\s*endhighlight\s*%\}/g, '```');
   cleaned = cleaned.replace(/\{%\s*(?:raw|endraw)\s*%\}/g, '');
   return cleaned.trim();
+}
+
+function extractFlowPack(markdown: string): {
+  flowPack?: FlowProductionPack;
+  withoutFlowPack: string;
+} {
+  const blockRegex = /<!--\s*FLOW_PACK\s*-->([\s\S]*?)<!--\s*\/FLOW_PACK\s*-->/i;
+  const match = markdown.match(blockRegex);
+  if (!match) {
+    return { withoutFlowPack: markdown };
+  }
+
+  const rawBlock = match[1].trim();
+  const withoutFlowPack = markdown.replace(blockRegex, '').trim();
+
+  const formatMatch = rawBlock.match(/^- \*\*Format\*\*:\s*(.+)$/m);
+  const styleMatch = rawBlock.match(/^- \*\*Visual Style\*\*:\s*(.+)$/m);
+  const ingredientsMatch = rawBlock.match(/^- \*\*Ingredients\*\*:\s*(.+)$/m);
+  const anchorMatch = rawBlock.match(/^- \*\*Episode Anchor Prompt\*\*:\s*`?([^`\n]+)`?$/m);
+
+  const shotChunks = rawBlock.split(/(?=^###\s+Shot\s+)/m).filter((c) => /^###\s+Shot\s+/m.test(c.trim()));
+  const shots: FlowShot[] = shotChunks.map((chunk) => {
+    const titleMatch = chunk.match(/^###\s+(.+)$/m);
+    const shotIngredients = chunk.match(/^- \*\*Ingredients\*\*:\s*(.+)$/m);
+    const cameraMatch = chunk.match(/^- \*\*Camera\*\*:\s*(.+)$/m);
+    const promptMatch = chunk.match(/^- \*\*Flow Prompt\*\*:\s*(?:`([\s\S]*?)`|(.+))$/m);
+    const voTaMatch = chunk.match(/^- \*\*Voiceover \(TA[^)]*\)\*\*:\s*(.+)$/m);
+    const voEnMatch = chunk.match(/^- \*\*Voiceover \(EN[^)]*\)\*\*:\s*(.+)$/m);
+
+    return {
+      title: titleMatch?.[1]?.trim() || 'Shot',
+      ingredients: shotIngredients?.[1]?.trim() || '@BlankMan',
+      camera: cameraMatch?.[1]?.trim() || '',
+      prompt: (promptMatch?.[1] || promptMatch?.[2] || '').trim(),
+      voiceoverTa: voTaMatch?.[1]?.trim() || '',
+      voiceoverEn: voEnMatch?.[1]?.trim() || '',
+    };
+  });
+
+  if (shots.length === 0) {
+    return { withoutFlowPack };
+  }
+
+  return {
+    withoutFlowPack,
+    flowPack: {
+      format: formatMatch?.[1]?.trim() || '9:16 Vertical (Shorts / Reels) · 7 × 8s',
+      style: styleMatch?.[1]?.trim() || '',
+      ingredients: ingredientsMatch?.[1]?.trim() || '@BlankMan, @TinBox',
+      episodeAnchorPrompt: anchorMatch?.[1]?.trim(),
+      shots,
+    },
+  };
 }
 
 function extractBilingualScenes(markdown: string): {
@@ -294,8 +355,9 @@ export function parseMarkdownPost(
   const filename = normalizedPath.split('/').pop() || normalizedPath;
   const { hasFrontmatter, data, body } = parseFrontmatter(rawMarkdown);
   const rawCleanedBody = cleanJekyllMarkdown(body);
+  const { flowPack, withoutFlowPack } = extractFlowPack(rawCleanedBody);
   const { scenes, tamilContent, englishContent, strippedMarkdown } =
-    extractBilingualScenes(rawCleanedBody);
+    extractBilingualScenes(withoutFlowPack);
   const cleanedBody = strippedMarkdown;
 
   let title = data.title?.trim() || '';
@@ -375,6 +437,7 @@ export function parseMarkdownPost(
     bilingualScenes: scenes.length > 0 ? scenes : undefined,
     tamilContent,
     englishContent,
+    flowPack,
   };
 }
 

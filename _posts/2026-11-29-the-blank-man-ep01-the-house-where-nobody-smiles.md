@@ -241,3 +241,62 @@ Stepping carefully over a lone yellow petal on the asphalt, he glanced back once
 
 Late afternoon light stretched long across the road. Carrying no answers—only sharper eyes for the next doorway—he walked on alone into the ordinary evening.
 <!-- /SCENE -->
+
+<!-- FLOW_PACK -->
+## Google Flow · 9:16 Art-House Reel Production Pack
+
+- **Format**: 9:16 Vertical (YouTube Shorts / Reels) · 7 Clips × 8s (~56s Complete Reel)
+- **Visual Style**: 35mm realistic Tamil art-house cinema, Kodak Vision3 250D natural harsh daylight, unpolished earthy tones, authentic sweat and weathered concrete textures, patient static tripod or slow imperceptible push-in framing, subtle film grain, zero AI gloss, pure ambient sound, no on-screen speech.
+- **Ingredients**: `@BlankMan` (Protagonist Sheet), `@TinBox` (Cloth Bag & Scrap), `@PandalHouse` (Episode 01 Anchor)
+- **Episode Anchor Prompt**: `35mm realistic Indian art-house cinema location reference, plain narrow Tamil Nadu residential street under harsh 10am sun, striped blue-and-white cloth funeral pandal erected across the lane with curling young green banana trunks lashed to iron poles, empty white plastic chairs tilted near a stone drain, muted earthy Kodak Vision3 colors, zero people, zero AI gloss.`
+
+### Shot 01 · The Threshold Before the Pandal (0:00–0:08)
+- **Ingredients**: `@BlankMan`, `@PandalHouse`
+- **Camera**: Static eye-level medium wide shot, 9:16 vertical frame
+- **Flow Prompt**: `Using @BlankMan, a 35-year-old Tamil man in a faded olive-grey half-sleeve cotton shirt and dark trousers with his cloth shoulder bag, standing frozen three paces outside the blue shade of @PandalHouse on a narrow Tamil street under harsh morning sun. He nervously wipes his damp palms along his trouser seams while looking cautiously toward the canopy entrance; a dim tube light buzzes overhead. 35mm realistic Tamil art-house cinema, Kodak Vision3 250D daylight, patient static framing, subtle film grain, ambient morning street hush and faint tube-light hum, silent acting, no speech, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: முப்பத்தைந்து வயதில் முதன்முறையாக ஒரு சாவு வீட்டுப் பந்தலுக்கு வெளியே நின்றேன்; உள்ளே போகும்போது என் முகம் எப்படி இருக்க வேண்டும் என்றே தெரியவில்லை.
+- **Voiceover (EN · 8s)**: At thirty-five, I stood outside a death house for the first time—not knowing what expression my face was supposed to wear inside.
+
+### Shot 02 · The Geometry of Grief (0:08–0:16)
+- **Ingredients**: `@BlankMan`, `@PandalHouse`
+- **Camera**: Slow imperceptible push-in, medium shot from side pillar, 9:16 vertical frame
+- **Flow Prompt**: `Inside the dim blue shade of @PandalHouse, @BlankMan stands silently gripping an iron pole at the edge while Tamil women in muted cotton saris sit on woven floor mats in the background softly speaking, then suddenly rise to embrace a newly arrived woman in a dark sari in rhythmic mourning before sitting back quietly. Realistic Tamil art-house cinema, Kodak Vision3 film grain, warm camphor smoke haze, soft ambient murmurs and distant wail without dialogue focus, silent observer @BlankMan watching in stillness, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: புதிய ஆள் வாசலுக்கு வரும் நொடியில் மட்டும் திறந்து மூடும் கதவா துக்கம் என்று வியப்போடு பார்த்துக்கொண்டிருந்தேன்.
+- **Voiceover (EN · 8s)**: Watching them weep on cue and grow quiet again, I wondered whether grief is a fire—or a door opened only for arriving witnesses.
+
+### Shot 03 · Behind the Glass Box (0:16–0:24)
+- **Ingredients**: `@BlankMan`
+- **Camera**: Tight medium close-up, shallow depth of field, 9:16 vertical frame
+- **Flow Prompt**: `Inside a shadowed front room lit only by a tiny brass sesame-oil lamp, @BlankMan stands three feet away staring motionless at the misted glass side of a humming funeral freezer box lined with orange marigold garlands, his own dim reflection faint against the cold glass. His chest is still and his face stays completely blank and unreadable. Realistic Tamil art-house cinema, dim natural bounce light, Kodak Vision3 250D texture, steady low refrigerator compressor hum, silent acting, no dialogue, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: கண்ணாடிக்குள் தூங்குபவர் இனி எதையும் கேட்கப் போவதில்லை; ஆனாலும் சுற்றியிருப்பவர்கள் எதற்காக இந்தக் கண்ணாடியோடு பேசிக்கொண்டிருக்கிறார்கள்?
+- **Voiceover (EN · 8s)**: Nobody inside that cold glass is listening anymore—yet everyone leans close to whisper to it, while inside my chest nothing moves.
+
+### Shot 04 · The Men on the Verandah (0:24–0:32)
+- **Ingredients**: `@BlankMan`
+- **Camera**: Static medium two-shot from the verandah edge, 9:16 vertical frame
+- **Flow Prompt**: `Out on the sunlit stone verandah, older Tamil men in tucked white cotton veshtis sit calmly along a shop bench wiping neck sweat with shoulder towels and holding small glass tumblers of hot tea. On the far edge, @BlankMan holds a tiny glass of steaming tea stiffly with both hands, hesitant to sip it beside a house of mourning. Realistic Tamil art-house cinema, natural harsh afternoon contrast, Kodak Vision3 film grain, ambient clink of glass and quiet verandah murmur, no speech, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: வாசலுக்குப் பத்தடி வெளியே, மரணம் என்பது சுவரொட்டிகளாகவும் தேநீர்க் குவளைகளாகவும் சத்தமில்லாமல் நிர்வாகமாகிவிட்டது.
+- **Voiceover (EN · 8s)**: Ten feet outside the door, death had already been sorted into tea tumblers and errands; tasting sugar on my tongue felt like stealing.
+
+### Shot 05 · Bamboo, Coir, and Practiced Hands (0:32–0:40)
+- **Ingredients**: `@BlankMan`
+- **Camera**: Over-the-shoulder close-up shifting to hands on ground, 9:16 vertical frame
+- **Flow Prompt**: `Under dappled neem shade in a narrow side lane, two middle-aged Tamil men in faded shirts sit cross-legged weaving fresh green bamboo poles tightly with wet coconut coir rope without hesitation, while @BlankMan stands slightly behind watching only their steady practiced fingers. Realistic Tamil art-house cinema, sharp afternoon leaf shadows, Kodak Vision3 texture, wet coir creak and distant crow caw, silent visual observation, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: எழவே முடியாத ஒரு மனிதனுக்குக் கடைசிப் படுக்கை கட்டும் அந்தக் கைகளில் ஒரு துளிகூட நடுக்கம் இல்லை.
+- **Voiceover (EN · 8s)**: No wrist trembled while tying that final bamboo bed—everyone else seemed to have rehearsed life's harshness long before thirty-five.
+
+### Shot 06 · Grain on the Mouth, Smoke at the Gate (0:40–0:48)
+- **Ingredients**: `@BlankMan`
+- **Camera**: Close profile of @BlankMan framed through drifting coconut-shell smoke, 9:16 vertical frame
+- **Flow Prompt**: `Outside under glaring afternoon sun, thick grey smoke from burning earthen coconut-shell pots drifts slowly across the frame as @BlankMan watches silently from the side, his dark eyes widening softly with sudden clarity as raw rice grains are gently offered off-frame; subtle rhythmic parai drum pulse in the background audio. 35mm realistic Tamil art-house cinema, Kodak Vision3 grain, atmospheric haze, no spoken words, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: இந்தப் புகையும் வாய்க்கரிசியும் இறந்தவருக்காக இல்லை — அந்தப் பெரிய வெறுமையை நேராகப் பார்க்கப் பயப்படும் உயிர்களுக்காகத்தான்.
+- **Voiceover (EN · 8s)**: None of this ritual is for the dead—it exists so the living aren't left empty-handed staring straight into the void.
+
+### Shot 07 · Walking Back Down the Empty Street (0:48–0:56)
+- **Ingredients**: `@BlankMan`, `@TinBox`
+- **Camera**: Static wide back shot as he walks away down the empty street, 9:16 vertical frame
+- **Flow Prompt**: `Late afternoon golden sun stretches long shadows across an emptied Tamil lane scattered with crushed yellow marigold petals and white ash near a stone drain. @BlankMan walks slowly away from camera down the road holding his worn khaki bag @TinBox against his hip, glancing back once over his shoulder before walking into ordinary evening light. 35mm realistic Tamil art-house cinema, Kodak Vision3 250D film grain, water splashing softly in the distance, wind and footsteps only, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: என்னிடம் எந்தப் பிரதியும் இல்லாததால் நான் வெறுமனே நின்றேன்; அதனால்தான் அந்த மௌனம் முதல்முறையாக என்னை நேருக்கு நேர் பார்த்தது.
+- **Voiceover (EN · 8s)**: Nobody handed me a script—so while they performed an ancient play, the silence looked straight back at me.
+<!-- /FLOW_PACK -->
+

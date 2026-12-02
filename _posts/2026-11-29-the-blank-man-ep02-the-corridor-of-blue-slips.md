@@ -249,3 +249,62 @@ Walking toward the bus stop, what stayed behind his eyes was not the sting of di
 
 A city bus hissed to a stop in the dust ahead of him. Holding his tiny packet of tablets tightly inside his pocket, the blank man climbed up the steps with the morning crowd.
 <!-- /SCENE -->
+
+<!-- FLOW_PACK -->
+## Google Flow · 9:16 Art-House Reel Production Pack
+
+- **Format**: 9:16 Vertical (YouTube Shorts / Reels) · 7 Clips × 8s (~56s Complete Reel)
+- **Visual Style**: 35mm realistic Tamil art-house cinema, Kodak Vision3 250D natural institutional daylight, faded mint-green hospital walls, worn stainless steel, authentic sweat and patience, slow static or measured tracking shots, subtle film grain, zero AI gloss, pure ambient sound, no on-screen speech.
+- **Ingredients**: `@BlankMan` (Protagonist Sheet), `@TinBox` (Cloth Bag & Hospital Slip), `@MintCorridor` (Episode 02 Anchor)
+- **Episode Anchor Prompt**: `35mm realistic Indian art-house cinema location reference, weathered Tamil Nadu government hospital outpatient corridor painted faded institutional mint-green with peeling damp streaks, perforated stainless steel waiting benches bolted along the wall, green mosaic stone floor, dim morning fluorescent light, zero people, zero AI gloss.`
+
+### Shot 01 · The Iron Gate & Morning Queue (0:00–0:08)
+- **Ingredients**: `@BlankMan`, `@MintCorridor`
+- **Camera**: Eye-level medium wide shot inside the compound gate, 9:16 vertical frame
+- **Flow Prompt**: `At quarter to eight morning yellow sun outside a tall iron gate leading toward @MintCorridor, @BlankMan carrying his worn khaki cloth bag @TinBox stops hesitantly five feet inside the gate behind a tight morning queue of Tamil villagers waiting before closed steel shutters. An elderly man in front gently touches a boy's shoulder to hold the line; neem dust drifts in pale light. 35mm realistic Tamil art-house cinema, Kodak Vision3 250D, static framing, faint bangle clink and distant road traffic, silent acting, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: கதவே இன்னும் திறக்கவில்லை; அதற்குள் இவர்கள் எதைப் பிடித்துக்கொண்டிருக்கிறார்கள் என்று அந்த வரிசையின் கடைசியில் தயங்கி நின்றேன்.
+- **Voiceover (EN · 8s)**: The steel shutter wasn't even raised yet, and I stood hesitantly at the tail wondering what invisible spot they were guarding.
+
+### Shot 02 · The Blue Paper Slip (0:08–0:16)
+- **Ingredients**: `@BlankMan`, `@TinBox`
+- **Camera**: Close-up over the wooden counter sill onto hands, 9:16 vertical frame
+- **Flow Prompt**: `Close-up through a wired wooden outpatient window counter as a clerk's wrist stamps purple ink onto a flimsy pale blue recycled paper slip and drops it onto the worn wood sill. @BlankMan picks up the damp blue paper slip carefully between both stiff thumbs, staring down at the smeared violet stamp. 35mm realistic Tamil art-house cinema, natural dim hall light, Kodak Vision3 film texture, dry paper rustle and stamp thud, no spoken words, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: ஒரு மனிதனின் உடம்பில் உள்ள வலியெல்லாம் இங்கே வெறும் பெயராகவும், வயதாகவும், ஒரு நீல நிறத் தாளாகவும் சுருங்கிவிடுகிறதா?
+- **Voiceover (EN · 8s)**: Inside these walls, does every pain a body carries shrink down to a name, an age, and a smear of purple ink?
+
+### Shot 03 · The Long Steel Bench (0:16–0:24)
+- **Ingredients**: `@BlankMan`, `@MintCorridor`
+- **Camera**: Static low-angle eye-level corridor shot, 9:16 vertical frame
+- **Flow Prompt**: `Seated on the cold edge of a perforated steel bench inside @MintCorridor, @BlankMan sits motionless staring down at the green mosaic tiles between his sandals. Beside him sit an elderly Tamil woman cradling her swollen knee silently and a young laborer checking his wristwatch; overhead a wobbly ceiling fan spins slowly. 35mm realistic Tamil art-house cinema, Kodak Vision3 250D natural corridor light, metallic katak-katak fan wobble audio, silent stillness, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: வெளியே பத்து நிமிடம் பேருந்து தாமதமானாலே சத்தம்போடும் மனிதர்கள், இங்கே மூன்று மணி நேரமாக அமைதியாக உட்கார்ந்திருக்கிறார்கள்.
+- **Voiceover (EN · 8s)**: Outside they shout over a ten-minute bus delay—yet on this cold metal bench they wait three hours without a protest.
+
+### Shot 04 · Names Called Through the Grating (0:24–0:32)
+- **Ingredients**: `@BlankMan`, `@MintCorridor`
+- **Camera**: Medium shot down the bench row facing the green curtain door, 9:16 vertical frame
+- **Flow Prompt**: `Along the bench inside @MintCorridor, several waiting patients including @BlankMan lean slightly forward in unison toward a faded green cloth curtain at the clinic doorway as a nurse's wrist briefly pulls the edge aside, then everyone settles quietly back down onto the steel edge without complaint. 35mm realistic Tamil art-house cinema, shallow depth of field, Kodak Vision3 grain, muffled distant corridor voices and ceiling fan hum, no intelligible dialogue, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: இந்தப் பச்சைத் திரைக்கு வெளியே உட்கார்ந்திருக்கும்போது, நாம் எல்லோரும் ஒரு குரலுக்காகக் காத்திருக்கும் பெயர்களாக மட்டுமே மாறிவிடுகிறோம்.
+- **Voiceover (EN · 8s)**: Seated against this wall, we shrink into waiting names folded on blue paper—existing only when a voice calls us behind the curtain.
+
+### Shot 05 · The Cloth Bundle & Plastic Bottle (0:32–0:40)
+- **Ingredients**: `@BlankMan`, `@MintCorridor`
+- **Camera**: Intimate medium close-up across the bench, 9:16 vertical frame
+- **Flow Prompt**: `On the bench inside @MintCorridor, an elderly lonely man coughs hunched forward while an unrelated middle-aged Tamil woman in a faded cotton sari silently unties a worn yellow cloth bag, unscrews an old plastic water bottle, and extends it gently without smiling or looking for thanks; @BlankMan watches their hands quietly from the bench end. 35mm realistic Tamil art-house cinema, warm natural doorway spill light, Kodak Vision3 texture, quiet cough and plastic cap twist, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: துன்பம் எல்லோரையும் ஒரே அளவுக்குக் குறைத்தபிறகுதான் மனிதர்கள் எந்த விளம்பரமும் இல்லாமல் இவ்வளவு எளிதாகத் தண்ணீர் கொடுக்கிறார்களோ!
+- **Voiceover (EN · 8s)**: When everyone is stripped down by the same heat and waiting, kindness stops needing a stage or a thank-you.
+
+### Shot 06 · Ninety Seconds Behind the Curtain (0:40–0:48)
+- **Ingredients**: `@BlankMan`
+- **Camera**: Static medium close-up inside stark white fluorescent exam room, 9:16 vertical frame
+- **Flow Prompt**: `Inside a cramped clinic room lit by stark white fluorescent light, an exhausted doctor behind an iron desk briefly presses a cold stethoscope near @BlankMan's collar while his ballpoint pen scribbles swiftly across the back of a blue paper slip stacked beside a hundred others; @BlankMan blinks in quiet astonishment as he is dismissed within seconds. 35mm realistic Tamil art-house cinema, Kodak Vision3 contrast, crisp pen scratch and muffled outside corridor hum, silent, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: மேசையில் அடுக்கிய நூறு சீட்டுகளைப் பார்த்தபோது புரிந்தது — இங்கே வேகம் என்பது அலட்சியம் அல்ல, உயிர்களைக் கடத்தும் கட்டாயம்.
+- **Voiceover (EN · 8s)**: Seeing the hundred blue slips stacked beside his elbow, I realized speed here isn't cruelty—it's how the morning survives.
+
+### Shot 07 · Sunlight Beyond the Compound Wall (0:48–0:56)
+- **Ingredients**: `@BlankMan`, `@TinBox`
+- **Camera**: Handheld subtle follow shot stepping into bright 10am bus stop dust, 9:16 vertical frame
+- **Flow Prompt**: `Stepping out of the shaded hospital iron gate into bright dusty 10am street glare, @BlankMan pauses to tuck a tiny folded white paper tablet packet carefully inside his worn khaki bag @TinBox beside an old outpatient slip, then climbs the steps of a smoky local Tamil Nadu city bus stopping in warm dust. 35mm realistic Tamil art-house cinema, Kodak Vision3 250D harsh daylight, diesel bus idle and street vendors in background, 9:16 vertical.`
+- **Voiceover (TA · 8s)**: முப்பத்தைந்து வருடத் தனிமைக்குப் பிறகு, சாதாரண மனிதர்களின் மௌனமான பொறுமையை இன்றுதான் முதல்முறையாகப் பார்த்தேன்.
+- **Voiceover (EN · 8s)**: After thirty-five years inside clean quiet rooms, today was the first time I saw how much weight strangers carry without noise.
+<!-- /FLOW_PACK -->
+

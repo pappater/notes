@@ -24,11 +24,20 @@
    - Every episode must be written completely in **pure Tamil** (zero Tanglish/English filler words inside Tamil scenes) AND completely in **literary English**.
    - Wrap each paired scene in `<!-- SCENE:TA --> ... <!-- SCENE:EN --> ... <!-- /SCENE -->` markers inside `_posts/*.md` so `DispatchDetailPage` renders synchronized side-by-side Tamil ⇄ English columns as well as single-language reading tabs.
 
+## Overarching Series Plot & Connecting Thread
+- **The Rusted Biscuit Tin (`தகரப் பெட்டி`)**: Six weeks before Episode 01, the quiet man who raised the protagonist in strict isolation died without explanation—leaving behind no wealth or album, only a rusted biscuit tin holding seven folded paper scraps.
+- **Retroactive Thread Across Episodes**:
+  - **Ep. 01 Scrap**: A scribbled street address that sent the 35-year-old into a stranger's death house (*சாவு வீடு*).
+  - **Ep. 02 Scrap**: An old outpatient number tucked inside his cloth folder at the government hospital.
+  - **Ep. 03 Scrap (`Doc. 114 / 1994 · Survey 88/4`)**: A yellowed stamp-duty receipt for 3 cents of wasteland bearing his father's signature and an unknown weeping woman witness (**S. Anandavalli / ச. ஆனந்தவல்லி**) who arrived in 1994 with a sleeping three-year-old boy.
+- **Recurring Visual Motif**: Dried violet ink / the razor-sliced half seal of missing **Page 114**, and the quiet act of collecting each rejected receipt or token back inside the biscuit tin.
+
 ## Episode Log
 - **Episode 01** (`2026-11-29-the-blank-man-ep01-the-house-where-nobody-smiles.md`): First time at a Tamil Nadu death house (*சாவு வீடு*). Witnessing the pandal threshold, timed *oppari*, the freezer glass box, men on the verandah managing logistics, hands weaving the bamboo bier, *parai* & *vaikkarisi*, and walking back alone into the unscripted silence.
 - **Episode 02** (`2026-11-29-the-blank-man-ep02-the-corridor-of-blue-slips.md`): First time waiting inside a Tamil Nadu government hospital outpatient corridor (*அரசு மருத்துவமனை*). Stepping past the iron gate before shutters lift, receiving a stamped blue slip (*நீலச் சீட்டு*), sitting on cold steel benches beside uncomplaining strangers, names called through a curtain, unspoken water shared from a cloth bundle, a ninety-second consultation, and stepping back into morning traffic humbled by ordinary endurance.
+- **Episode 03** (`2026-12-02-the-blank-man-ep03-the-sub-registrars-verandah.md`): First time at a Sub-Registrar Office (*பத்திரப்பதிவு அலுவலகம்*), carrying the yellowed 1994 scrap (`Doc. 114 / 1994`). Meets aging typist **Somasundaram**, watches an elderly farmer couple press violet ink thumbs and hide the stain inside a cotton sari hem, discovers **Page 114 has been razor-sliced** out of the 1994 Volume Register, and learns from Somasundaram beside the brass tea samovar that `Doc. 114` was a hasty protective deed to shield a three-year-old boy's birthplace—pointing him toward the second witness, **retired railway clerk Manickam**, whose granddaughter marries this Thursday morning in Panruti.
 
 ## Upcoming Topic Recommendations
-- **Episode 03 Idea**: First time attending a noisy *Kalyana Mandapam* wedding—watching strangers eat in timed dining shifts, pose under flashlights, and perform festive joy on schedule.
-- **Episode 04 Idea**: First time caught inside a crowded temple chariot (*தேர்*) festival—observing hundreds of bodies pull thick coir ropes together without asking why.
-
+- **Episode 04 (Direct Continuation)**: *கல்யாணப் பந்தி / The Marriage Dining Hall* — Slipping into **Karpagam Kalyana Mandapam, Panruti** before Thursday's second dining shift to observe timed banana-leaf feasting and find **Manickam** (the ink-stained coat near the corner pillar) for his 1994 carbon draft.
+- **Episode 05 Idea**: *மனு வாசல் / The Police Station Verandah* — Following the name inside Manickam's carbon copy into a quiet station petition desk.
+- **Episode 06 Idea**: *நள்ளிரவு கடைசிப் பேருந்து / The Last Mofussil Bus* — Boarding an overnight bus toward the coastal town where Survey 88/4 actually sits.

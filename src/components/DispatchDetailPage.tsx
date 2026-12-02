@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import type { BlogPost } from '../types/blog.ts';
 import { buildShortPostUrl } from '../lib/shortCode.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
+import { FlowProductionPackSection } from './FlowProductionPackSection.tsx';
 
 interface DispatchDetailPageProps {
   post: BlogPost;
@@ -18,7 +19,7 @@ interface DispatchDetailPageProps {
 }
 
 type FontPair = 'editorial' | 'sans';
-type BilingualView = 'parallel' | 'ta' | 'en';
+type BilingualView = 'parallel' | 'ta' | 'en' | 'flow';
 
 function slugifyNodeText(children: ReactNode): string {
   const text = Array.isArray(children)
@@ -491,7 +492,10 @@ export function DispatchDetailPage({
                   { id: 'en', label: 'English Only' },
                   { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
                   { id: 'ta', label: 'தமிழ் மட்டும்' },
-                ] as const
+                  ...(post.flowPack
+                    ? [{ id: 'flow', label: `Flow 9:16 Pack (${post.flowPack.shots.length})` }]
+                    : []),
+                ] as { id: BilingualView; label: string }[]
               ).map((tab) => (
                 <button
                   key={tab.id}
@@ -512,7 +516,11 @@ export function DispatchDetailPage({
       )}
 
       {/* READING SPREAD */}
-      {hasBilingualScenes && bilingualView === 'parallel' ? (
+      {post.flowPack && bilingualView === 'flow' ? (
+        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-10 sm:py-14">
+          <FlowProductionPackSection pack={post.flowPack} episode={post.episode} />
+        </div>
+      ) : hasBilingualScenes && bilingualView === 'parallel' ? (
         <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-10 sm:py-14 space-y-12">
           {/* Compact Top Spread Metadata + Ink Note */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b-2 border-[#0A0C08] pb-10">
@@ -708,10 +716,33 @@ export function DispatchDetailPage({
             </div>
           </aside>
 
-          <article className="lg:col-span-8">
+          <article className="lg:col-span-8 space-y-12">
             <div className="max-w-prose">
               <MarkdownProseBlock markdown={singleColumnContent} bodyFontClass={bodyFontClass} />
             </div>
+
+            {post.flowPack && (
+              <div className="max-w-prose border-2 border-[#0A0C08] bg-[#F5F5F0] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D]">
+                    Embedded Production Blueprint
+                  </p>
+                  <p className="font-sans-ui font-bold text-sm sm:text-base text-[#0A0C08]">
+                    9:16 Google Flow Art-Cinema Pack ({post.flowPack.shots.length} Shots + Voiceover)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBilingualView('flow');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] font-mono-code text-xs font-bold uppercase cursor-pointer transition-colors"
+                >
+                  Open Flow Pack →
+                </button>
+              </div>
+            )}
           </article>
         </div>
       )}

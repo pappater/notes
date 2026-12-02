@@ -18,6 +18,23 @@ export interface EssayHeading {
   level: number;
 }
 
+export interface FlowShot {
+  title: string;
+  ingredients: string;
+  camera: string;
+  prompt: string;
+  voiceoverTa: string;
+  voiceoverEn: string;
+}
+
+export interface FlowProductionPack {
+  format: string;
+  style: string;
+  ingredients: string;
+  episodeAnchorPrompt?: string;
+  shots: FlowShot[];
+}
+
 export interface BlogPost {
   id: string;
   shortCode: string;
@@ -47,6 +64,7 @@ export interface BlogPost {
   bilingualScenes?: { ta: string; en: string }[];
   tamilContent?: string;
   englishContent?: string;
+  flowPack?: FlowProductionPack;
 }
 
 export interface ArchiveSyncMeta {
