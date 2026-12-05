@@ -2,7 +2,34 @@ import { Check, Copy, Download, Film } from 'lucide-react';
 import { useState } from 'react';
 import blankManCharImg from '../assets/images/blank_man_character_1796226175397.jpg';
 import blankManTinImg from '../assets/images/blank_man_tin_prop_1796226175797.jpg';
+import ep01PandalImg from '../assets/images/ep01_pandal_house_1796228826649.jpg';
+import ep02CorridorImg from '../assets/images/ep02_mint_corridor_1796228828471.jpg';
+import ep03SomaImg from '../assets/images/ep03_somasundaram_1796228827962.jpg';
 import type { FlowProductionPack } from '../types/blog.ts';
+
+const EPISODE_ANCHOR_ASSETS: Record<
+  number,
+  { src: string; filename: string; tag: string; title: string }
+> = {
+  1: {
+    src: ep01PandalImg,
+    filename: 'blank-man-ep01-pandal-house.jpg',
+    tag: 'Ingredient 03 · @PandalHouse',
+    title: 'Blue-White Funeral Pandal Street (Ep. 01)',
+  },
+  2: {
+    src: ep02CorridorImg,
+    filename: 'blank-man-ep02-mint-corridor.jpg',
+    tag: 'Ingredient 03 · @MintCorridor',
+    title: 'Mint-Green Hospital Outpatient Corridor (Ep. 02)',
+  },
+  3: {
+    src: ep03SomaImg,
+    filename: 'blank-man-ep03-somasundaram.jpg',
+    tag: 'Ingredient 03 · @Somasundaram',
+    title: 'Document Writer Somasundaram (Ep. 03)',
+  },
+};
 
 interface FlowProductionPackSectionProps {
   pack: FlowProductionPack;
@@ -187,16 +214,54 @@ export function FlowProductionPackSection({ pack, episode }: FlowProductionPackS
         </div>
 
         {pack.episodeAnchorPrompt && (
-          <div className="border-2 border-[#0A0C08] bg-[#F5F5F0] p-4 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D]">
-                Ingredient 03 · Episode-Specific Image Prompt (Generate in Flow Images Tab)
-              </span>
-              <CopyBlockButton text={pack.episodeAnchorPrompt} label="Copy Anchor Prompt" />
-            </div>
-            <p className="font-mono-code text-xs text-[#0A0C08]/90 leading-relaxed">
-              {pack.episodeAnchorPrompt}
-            </p>
+          <div className="border-2 border-[#0A0C08] bg-[#F5F5F0]">
+            {episode && EPISODE_ANCHOR_ASSETS[episode] ? (
+              <div className="grid grid-cols-1 sm:grid-cols-12">
+                <div className="sm:col-span-3 border-b-2 sm:border-b-0 sm:border-r-2 border-[#0A0C08] bg-[#E8E6DF]">
+                  <img
+                    src={EPISODE_ANCHOR_ASSETS[episode].src}
+                    alt={EPISODE_ANCHOR_ASSETS[episode].title}
+                    className="w-full h-full object-cover aspect-[3/4]"
+                  />
+                </div>
+                <div className="sm:col-span-9 p-4 sm:p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <span className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D]">
+                      {EPISODE_ANCHOR_ASSETS[episode].tag} · Ready to Download & Attach
+                    </span>
+                    <p className="font-sans-ui font-bold text-base text-[#0A0C08]">
+                      {EPISODE_ANCHOR_ASSETS[episode].title}
+                    </p>
+                    <p className="font-mono-code text-xs text-[#0A0C08]/85 leading-relaxed">
+                      {pack.episodeAnchorPrompt}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <a
+                      href={EPISODE_ANCHOR_ASSETS[episode].src}
+                      download={EPISODE_ANCHOR_ASSETS[episode].filename}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] font-mono-code text-[11px] font-bold uppercase transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Anchor Image</span>
+                    </a>
+                    <CopyBlockButton text={pack.episodeAnchorPrompt} label="Copy Anchor Prompt" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D]">
+                    Ingredient 03 · Episode-Specific Anchor Prompt
+                  </span>
+                  <CopyBlockButton text={pack.episodeAnchorPrompt} label="Copy Anchor Prompt" />
+                </div>
+                <p className="font-mono-code text-xs text-[#0A0C08]/90 leading-relaxed">
+                  {pack.episodeAnchorPrompt}
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>

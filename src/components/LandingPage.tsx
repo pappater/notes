@@ -51,11 +51,14 @@ export function LandingPage({
   const triggerSync = () => setSyncPulse((n) => n + 1);
 
   const curated = useMemo(() => {
-    const blackWhitePost = findPostByHints(posts, ['black-and-white']);
+    const storeSyncPost = findPostByHints(posts, ['storesync']);
+    const shopCastPost = findPostByHints(posts, ['shopcast']);
+    const ottraikalPost = findPostByHints(posts, ['ottraikal']);
+    const cribWatchPost = findPostByHints(posts, ['cribwatch-zero-node', 'cribwatch']);
+    const mockPoetPost = findPostByHints(posts, ['mockpoet']);
+
     const muharramPost = findPostByHints(posts, ['muharram-at-charminar']);
     const uglyPost = findPostByHints(posts, ['but-ugly']);
-    const needlePost = findPostByHints(posts, ['girl-with-the-needle']);
-    const cluelessBookPost = findPostByHints(posts, ['archive-of-a-clueless-man']);
 
     const featureDispatches: {
       post: BlogPost;
@@ -88,11 +91,11 @@ export function LandingPage({
     );
 
     return {
-      blackWhitePost,
-      muharramPost,
-      uglyPost,
-      needlePost,
-      cluelessBookPost,
+      storeSyncPost,
+      shopCastPost,
+      ottraikalPost,
+      cribWatchPost,
+      mockPoetPost,
       featureDispatches,
     };
   }, [posts]);
@@ -100,58 +103,65 @@ export function LandingPage({
   const spotlights: SpotlightPosterItem[] = useMemo(
     () => [
       {
-        id: 'black-white',
-        label: 'Black & White',
+        id: 'storesync',
+        label: 'StoreSync',
         quote:
-          'Nothing can be created or destroyed; it has been in transit for millions of years. For the white is powerless without the black.',
-        caption: 'Notes on contrast, quiet patience, and how HTML and CSS keep their plain backing across decades.',
-        stackedWords: ['Contrast', 'Memory', 'Transit'],
-        footerScript: 'வெள்ளையும் கருப்பும் — IN TRANSIT',
-        targetPost: curated.blackWhitePost || posts[0],
-      },
-      {
-        id: 'charminar',
-        label: 'Charminar Memory',
-        quote:
-          'It didn’t feel like pain. It felt like memory refusing to be forgotten—stand for what is right, even if you must stand alone.',
-        caption: 'Walking stone alleys at dusk as Muharram processions turn quiet streets into living metaphor.',
-        stackedWords: ['Charminar', 'Alleyway', 'Twilight'],
-        footerScript: 'நினைவுகளின் நகரம் — CHARMINAR',
-        targetPost: curated.muharramPost || posts[1],
-      },
-      {
-        id: 'monsoon-moths',
-        label: 'Monsoon Moths',
-        quote:
-          'Thousands get high on the white light and dance in the rain until sunrise—only once a year can you witness such an orchestra.',
-        caption: 'Rain clouds, spilled coconut oil, Dostoevsky, and watching swarms gather beneath a dim porch bulb.',
-        stackedWords: ['Monsoon', 'Nocturne', 'Swarms'],
-        footerScript: 'மழைக்கால இரவு — MONSOON',
-        targetPost: curated.uglyPost || posts[2],
-      },
-      {
-        id: 'needle-film',
-        label: 'The Girl with the Needle',
-        quote:
-          'The world is a horrible place. But we need to believe it is not so.',
-        caption: 'High-contrast silver frames, post-war ghosts, and why sparse sound design cuts deeper than dialogue.',
-        stackedWords: ['Silver', 'Projector', 'Frame'],
-        footerScript: 'நிழலும் ஒளியும் — CINEMA',
-        targetPost: curated.needlePost || posts[3],
-      },
-      {
-        id: 'clueless-book-138',
-        label: '138p Book PDF',
-        quote:
-          'Going round and round like a squirrel on a wheel—138 pages of tea shops, Tamil Nadu road notes, and raw ink margins kept unpolished.',
+          'Why a local counter should never wait for the cloud—SQLite WAL, LAN WebSockets, Kadan Kanakku, and pendrive backups right beside the scale.',
         caption:
-          'Archive of a clueless man. — complete 138-page manuscript PDF paired with sketches, reading margins, and street dispatches.',
-        stackedWords: ['Archive', 'Clueless', '138 Pages'],
-        footerScript: '138 PAGES · COMPLETE PDF MANUSCRIPT',
-        targetPost: curated.cluelessBookPost || posts[0],
-        pdfUrl: 'assets/aistudio/Aoasm_mergedV1_78227cee.pdf',
-        pdfDownloadName: 'Archive-of-a-clueless-man-138p.pdf',
-        pdfMeta: '138 PAGES · 37 MB PDF',
+          'Offline-first Indian retail POS and Central Hub sync engine built so billing keeps moving even when outside internet cables drop.',
+        stackedWords: ['Store', 'Sync', 'Counter'],
+        footerScript: 'கடன் கணக்கு — STORESYNC POS',
+        targetPost: curated.storeSyncPost || posts[0],
+        repoUrl: 'https://github.com/pappater/StoreSync_One',
+      },
+      {
+        id: 'shopcast',
+        label: 'ShopCast',
+        quote:
+          'A counter screen should behave like a painted tea-shop signboard—legible from ten feet away, calm under harsh tube lights, and never frozen.',
+        caption:
+          'Zero-fuss in-store display and signage cast tool stripped of noisy dashboards so local shops stay steady all evening.',
+        stackedWords: ['Shop', 'Cast', 'Display'],
+        footerScript: 'COUNTER SIGNAGE — SHOPCAST',
+        targetPost: curated.shopCastPost || posts[1],
+        repoUrl: 'https://github.com/pappater/ShopCast',
+      },
+      {
+        id: 'ottraikal',
+        label: 'Ottraikal',
+        quote:
+          'A single carved stone standing upright without noise—sampling open museum vaults and scoring visual contrast in-browser at zero dollar cost.',
+        caption:
+          'Monolith autonomous visual discovery engine built in React + Node without paid APIs, deployed straight onto static GitHub Pages.',
+        stackedWords: ['Ottrai', 'Kal', 'Monolith'],
+        footerScript: 'ஒற்றைக்கல் — MONOLITH ARCHIVE',
+        targetPost: curated.ottraikalPost || posts[2],
+        repoUrl: 'https://github.com/pappater/ottraikal',
+      },
+      {
+        id: 'cribwatch',
+        label: 'CribWatch',
+        quote:
+          'Two spare phones watching a crib over direct Wi-Fi media—AES-GCM encrypted WebRTC handshakes riding over WSS without touching a Node server.',
+        caption:
+          'Installable PWA baby monitor using MQTT over TLS WebSockets and client-side Web Crypto for zero-server overnight nursery safety.',
+        stackedWords: ['Crib', 'Watch', 'Zero-Node'],
+        footerScript: 'WSS WEBRTC — CRIBWATCH',
+        targetPost: curated.cribWatchPost || posts[3],
+        repoUrl: 'https://github.com/pappater/CribWatch',
+      },
+      {
+        id: 'mockpoet',
+        label: 'MockPoet',
+        quote:
+          'Six completed novels, hundreds of short fictions, English & Tamil poetry, and Kindle editions—kept alive permanently on GitHub Gists and Pages.',
+        caption:
+          'Archival literary reading room with bilingual Tamil poetry, multi-act stage dramas, offline EPUB/PDF exports, and daily digests.',
+        stackedWords: ['Mock', 'Poet', 'Library'],
+        footerScript: 'காற்றில் கலந்த கவிதை — MOCKPOET',
+        targetPost: curated.mockPoetPost || posts[4],
+        repoUrl: 'https://github.com/pappater/mockpoet',
+        liveUrl: 'https://pappater.github.io/mockpoet/',
       },
     ],
     [curated, posts]

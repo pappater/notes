@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Download, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Download, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import type { BlogPost } from '../types/blog.ts';
@@ -12,6 +12,8 @@ export interface SpotlightPosterItem {
   stackedWords: [string, string, string];
   footerScript: string;
   targetPost?: BlogPost;
+  repoUrl?: string;
+  liveUrl?: string;
   pdfUrl?: string;
   pdfDownloadName?: string;
   pdfMeta?: string;
@@ -142,160 +144,167 @@ function HalftoneSpotlightCanvas({
 
       bctx.save();
       if (idx === 0) {
-        // 01: BLACK & WHITE — Ornate Hand Mirror & Lockstep Blinking Eye
-        bctx.translate(cx + sx * 2.4, cy - 3 + sy * 1.8);
-        bctx.rotate(Math.sin(elapsed * 0.85) * 0.045 + sx * 0.05);
+        // 01: STORESYNC — Twin Counter POS Terminals Syncing Over Local Wi-Fi LAN
+        bctx.translate(cx + sx * 1.8, cy + sy * 1.4);
 
-        const grad = bctx.createLinearGradient(-18, -28, 18, 30);
-        grad.addColorStop(0, '#5A5A5A');
-        grad.addColorStop(0.55, '#181818');
-        grad.addColorStop(1, '#000000');
-        bctx.fillStyle = grad;
-        bctx.beginPath();
-        bctx.roundRect(-20, -27, 40, 44, 10);
-        bctx.fill();
-        bctx.fillRect(-4.5, 16, 9, 18);
+        const termGrad = bctx.createLinearGradient(-32, -22, 32, 24);
+        termGrad.addColorStop(0, '#444444');
+        termGrad.addColorStop(0.55, '#141414');
+        termGrad.addColorStop(1, '#000000');
+        bctx.fillStyle = termGrad;
 
-        const faceGrad = bctx.createRadialGradient(-4, -10, 2, 0, -5, 22);
-        faceGrad.addColorStop(0, '#F5F5F5');
-        faceGrad.addColorStop(0.65, '#CCCCCC');
-        faceGrad.addColorStop(1, '#777777');
-        bctx.fillStyle = faceGrad;
+        // Left & right counter registers
         bctx.beginPath();
-        bctx.roundRect(-15, -22, 30, 34, 7);
+        bctx.roundRect(-34, -12, 22, 28, 3);
+        bctx.roundRect(12, -12, 22, 28, 3);
         bctx.fill();
 
-        // Eye contour + iris + synced blink
-        bctx.strokeStyle = '#000000';
-        bctx.lineWidth = 2.4;
-        bctx.beginPath();
-        bctx.moveTo(-11, -5);
-        bctx.quadraticCurveTo(0, -14 + blinkAmt * 14, 11, -5);
-        bctx.quadraticCurveTo(0, 4 - blinkAmt * 4, -11, -5);
-        bctx.stroke();
+        // Bright screens inside counters
+        bctx.fillStyle = '#EAEAEA';
+        bctx.fillRect(-30, -8, 14, 11);
+        bctx.fillRect(16, -8, 14, 11);
 
-        if (blinkAmt < 0.72) {
-          bctx.fillStyle = '#000000';
+        // Receipt / batch rows on counters
+        bctx.fillStyle = '#0F0F0F';
+        bctx.fillRect(-28, -5, 10, 2);
+        bctx.fillRect(-28, -1, 7, 2);
+        bctx.fillRect(18, -5, 10, 2);
+        bctx.fillRect(18, -1, 8, 2);
+
+        // Local SQLite / LAN sync pulse arcs between counters
+        for (let w = 0; w < 3; w++) {
+          const r = 6 + ((elapsed * 10 + w * 6) % 18);
+          bctx.strokeStyle = `rgba(0,0,0,${Math.max(0.25, 1 - r / 20)})`;
+          bctx.lineWidth = 1.9;
           bctx.beginPath();
-          bctx.arc(gazeX, -5 + gazeY, 3.6, 0, Math.PI * 2);
-          bctx.fill();
+          bctx.arc(0, -14, r * 0.65, Math.PI * 1.15, Math.PI * 1.85);
+          bctx.stroke();
         }
-      } else if (idx === 1) {
-        // 02: CHARMINAR MEMORY — Twin Minarets, Carved Arch & Swinging Lantern
-        const archGrad = bctx.createLinearGradient(0, 6, 0, rows - 6);
-        archGrad.addColorStop(0, '#969696');
-        archGrad.addColorStop(0.5, '#303030');
-        archGrad.addColorStop(1, '#000000');
-        bctx.fillStyle = archGrad;
-
-        bctx.fillRect(cx - 27, 13, 7, 52);
-        bctx.fillRect(cx + 20, 13, 7, 52);
-        bctx.beginPath();
-        bctx.arc(cx - 23.5, 12, 4.2, 0, Math.PI * 2);
-        bctx.arc(cx + 23.5, 12, 4.2, 0, Math.PI * 2);
-        bctx.fill();
-
-        bctx.beginPath();
-        bctx.roundRect(cx - 18, 22, 36, 43, [18, 18, 0, 0]);
-        bctx.fill();
-
-        bctx.fillStyle = '#F2F2F2';
-        bctx.beginPath();
-        bctx.roundRect(cx - 10.5, 34, 21, 31, [10.5, 10.5, 0, 0]);
-        bctx.fill();
-
-        const sway = Math.sin(elapsed * 2.0) * 4.2 + sx * 3.8;
-        bctx.strokeStyle = '#000000';
-        bctx.lineWidth = 1.7;
-        bctx.beginPath();
-        bctx.moveTo(cx, 34);
-        bctx.lineTo(cx + sway, 46);
-        bctx.stroke();
 
         bctx.fillStyle = '#000000';
         bctx.beginPath();
-        bctx.arc(cx + sway, 49.5, 4.0, 0, Math.PI * 2);
+        bctx.arc(0, -14, 3.2, 0, Math.PI * 2);
         bctx.fill();
+      } else if (idx === 1) {
+        // 02: SHOPCAST — Hanging Counter Display Frame & Steady Signal Pulse
+        bctx.translate(cx + sx * 1.8, cy + sy * 1.5);
+        bctx.rotate(Math.sin(elapsed * 0.75) * 0.025 + sx * 0.025);
+
+        const bezelGrad = bctx.createLinearGradient(-32, -24, 32, 24);
+        bezelGrad.addColorStop(0, '#505050');
+        bezelGrad.addColorStop(0.5, '#121212');
+        bezelGrad.addColorStop(1, '#000000');
+        bctx.fillStyle = bezelGrad;
+        bctx.beginPath();
+        bctx.roundRect(-33, -23, 66, 42, 4);
+        bctx.fill();
+        bctx.fillRect(-6, 19, 12, 11);
+        bctx.fillRect(-18, 28, 36, 4);
+
+        bctx.fillStyle = '#EFEFEF';
+        bctx.fillRect(-28, -18, 56, 32);
+
+        // Live counter display bars
+        bctx.fillStyle = '#0D0D0D';
+        for (let b = 0; b < 6; b++) {
+          const bh = 8 + Math.abs(Math.sin(elapsed * 2.1 + b * 0.85)) * 15;
+          bctx.fillRect(-22 + b * 8, 8 - bh, 5, bh);
+        }
+        bctx.fillRect(-22, -13, 30, 3);
       } else if (idx === 2) {
-        // 03: MONSOON MOTHS — Shaded Halftone Cerebral Profile & Orbiting Moths
-        const brainGrad = bctx.createLinearGradient(cx - 8, 9, cx + 8, 62);
-        brainGrad.addColorStop(0, '#E2E2E2');
-        brainGrad.addColorStop(0.38, '#828282');
-        brainGrad.addColorStop(0.75, '#1D1D1D');
-        brainGrad.addColorStop(1, '#000000');
-        bctx.fillStyle = brainGrad;
+        // 03: OTTRAIKAL (MONOLITH) — Standing Stone Slab, Crosshairs & Orbiting Plates
+        bctx.translate(cx + sx * 2.0, cy + sy * 1.4);
 
+        const monoGrad = bctx.createLinearGradient(-15, -30, 15, 30);
+        monoGrad.addColorStop(0, '#6A6A6A');
+        monoGrad.addColorStop(0.42, '#1A1A1A');
+        monoGrad.addColorStop(1, '#000000');
+        bctx.fillStyle = monoGrad;
         bctx.beginPath();
-        bctx.ellipse(cx - 1.5, cy - 4, 27, 19.5, -0.08, 0, Math.PI * 2);
+        bctx.roundRect(-13, -30, 26, 58, 2);
         bctx.fill();
 
-        bctx.beginPath();
-        bctx.ellipse(cx + 10, cy + 16.5, 11, 8.2, -0.15, 0, Math.PI * 2);
-        bctx.fill();
+        // Chiseled light slice inside monolith
+        bctx.fillStyle = '#E8E8E8';
+        bctx.fillRect(-8, -23, 4, 42);
 
-        bctx.strokeStyle = '#0E0E0E';
-        bctx.lineWidth = 2.2;
+        // Viewfinder corner brackets
+        bctx.strokeStyle = '#000000';
+        bctx.lineWidth = 2.0;
         bctx.beginPath();
-        bctx.moveTo(cx - 17, cy + 1);
-        bctx.quadraticCurveTo(cx - 3, cy - 3, cx + 13, cy - 9);
-        bctx.moveTo(cx - 8, cy - 20);
-        bctx.quadraticCurveTo(cx - 4, cy - 7, cx - 13, cy + 7);
-        bctx.moveTo(cx + 6.5, cy - 19);
-        bctx.quadraticCurveTo(cx + 5.5, cy - 4, cx + 15.5, cy + 5.5);
+        bctx.moveTo(-29, -20);
+        bctx.lineTo(-29, -29);
+        bctx.lineTo(-20, -29);
+        bctx.moveTo(20, -29);
+        bctx.lineTo(29, -29);
+        bctx.lineTo(29, -20);
+        bctx.moveTo(-29, 20);
+        bctx.lineTo(-29, 29);
+        bctx.lineTo(-20, 29);
+        bctx.moveTo(20, 29);
+        bctx.lineTo(29, 29);
+        bctx.lineTo(29, 20);
         bctx.stroke();
 
-        for (let m = 0; m < 3; m++) {
-          const a = elapsed * (1.25 + m * 0.25) + m * 2.1;
-          const mx = cx + Math.cos(a) * 34;
-          const my = cy + Math.sin(a * 1.3) * 22;
+        // Orbiting curated visual fragments
+        for (let m = 0; m < 4; m++) {
+          const a = elapsed * 0.95 + m * (Math.PI * 0.5);
+          const mx = Math.cos(a) * 32;
+          const my = Math.sin(a) * 20;
           bctx.fillStyle = '#000000';
-          bctx.beginPath();
-          bctx.arc(mx, my, 2.8, 0, Math.PI * 2);
-          bctx.fill();
+          bctx.fillRect(mx - 2.4, my - 2.4, 4.8, 4.8);
         }
       } else if (idx === 3) {
-        // 04: THE GIRL WITH THE NEEDLE — Twin Reels, Projection Beam & Blinking Eye
-        const reelGrad = bctx.createLinearGradient(0, 10, 0, 62);
-        reelGrad.addColorStop(0, '#7A7A7A');
-        reelGrad.addColorStop(1, '#000000');
-        bctx.fillStyle = reelGrad;
+        // 04: CRIBWATCH — Night-Vision Nursery Aperture Eye & Encrypted WSS Waves
+        bctx.translate(cx + sx * 2.2, cy + sy * 1.6);
 
+        const bodyGrad = bctx.createLinearGradient(-22, -26, 22, 28);
+        bodyGrad.addColorStop(0, '#5A5A5A');
+        bodyGrad.addColorStop(0.55, '#141414');
+        bodyGrad.addColorStop(1, '#000000');
+        bctx.fillStyle = bodyGrad;
         bctx.beginPath();
-        bctx.arc(cx - 21, cy - 12, 10.5, 0, Math.PI * 2);
-        bctx.arc(cx - 5, cy - 15, 8.2, 0, Math.PI * 2);
+        bctx.arc(0, -4, 24, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.fillRect(-10, 19, 20, 11);
+
+        const lensGrad = bctx.createRadialGradient(-3, -6, 2, 0, -4, 18);
+        lensGrad.addColorStop(0, '#F5F5F5');
+        lensGrad.addColorStop(0.7, '#C2C2C2');
+        lensGrad.addColorStop(1, '#444444');
+        bctx.fillStyle = lensGrad;
+        bctx.beginPath();
+        bctx.arc(0, -4, 17, 0, Math.PI * 2);
         bctx.fill();
 
-        bctx.fillRect(cx - 29, cy - 1, 26, 18);
-
-        const coneGrad = bctx.createLinearGradient(cx - 3, cy + 8, cx + 36, cy + 8);
-        coneGrad.addColorStop(0, '#1D1D1D');
-        coneGrad.addColorStop(1, '#D8D8D8');
-        bctx.fillStyle = coneGrad;
-        bctx.beginPath();
-        bctx.moveTo(cx - 3, cy + 7);
-        bctx.lineTo(cx + 37, cy - 18);
-        bctx.lineTo(cx + 37, cy + 28);
-        bctx.closePath();
-        bctx.fill();
-
-        const ex = cx + 20;
-        const ey = cy + 5;
+        // Synced aperture eye
         bctx.strokeStyle = '#000000';
-        bctx.lineWidth = 2.2;
+        bctx.lineWidth = 2.3;
         bctx.beginPath();
-        bctx.moveTo(ex - 9.5, ey);
-        bctx.quadraticCurveTo(ex, ey - 8 + blinkAmt * 8, ex + 9.5, ey);
-        bctx.quadraticCurveTo(ex, ey + 8 - blinkAmt * 8, ex - 9.5, ey);
+        bctx.moveTo(-11, -4);
+        bctx.quadraticCurveTo(0, -13 + blinkAmt * 13, 11, -4);
+        bctx.quadraticCurveTo(0, 5 - blinkAmt * 5, -11, -4);
         bctx.stroke();
 
         if (blinkAmt < 0.72) {
           bctx.fillStyle = '#000000';
           bctx.beginPath();
-          bctx.arc(ex + gazeX * 0.75, ey + gazeY * 0.75, 2.9, 0, Math.PI * 2);
+          bctx.arc(gazeX, -4 + gazeY, 3.6, 0, Math.PI * 2);
           bctx.fill();
         }
+
+        // WSS signal arcs
+        for (let r = 0; r < 2; r++) {
+          const rad = 28 + ((elapsed * 8 + r * 5) % 10);
+          bctx.strokeStyle = '#000000';
+          bctx.lineWidth = 1.6;
+          bctx.beginPath();
+          bctx.arc(0, -4, rad, -0.55, 0.55);
+          bctx.arc(0, -4, rad, Math.PI - 0.55, Math.PI + 0.55);
+          bctx.stroke();
+        }
       } else {
-        // 05: 138-PAGE MANUSCRIPT BOOK — Open Bound Folio, Ink Spine & Turning Page Arc
+        // 05: MOCKPOET — Open Literary Reading Book, Inked Stanzas & Bookmark Ribbon
         bctx.translate(cx + sx * 1.8, cy + 2 + sy * 1.4);
         const tilt = Math.sin(elapsed * 0.7) * 0.03 + sx * 0.03;
         bctx.rotate(tilt);
@@ -589,6 +598,30 @@ export function SpotlightPosterSection({
               </p>
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {current.liveUrl && (
+                  <a
+                    href={current.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-3 bg-[#F21B0D] text-[#0A0C08] border-2 border-[#0A0C08] font-sans-ui text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>Open Live App</span>
+                    <ArrowUpRight className="w-4 h-4 stroke-[2.3]" />
+                  </a>
+                )}
+
+                {current.repoUrl && (
+                  <a
+                    href={current.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-3 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>GitHub Repo</span>
+                    <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
+                  </a>
+                )}
+
                 {current.pdfUrl && (
                   <>
                     <button
@@ -644,7 +677,7 @@ export function SpotlightPosterSection({
 
             <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55 border-t border-[#0A0C08]/15 pt-2.5">
               <span>{current.targetPost?.title || current.label}</span>
-              <span className="tabular-nums">{current.targetPost?.year || 2025}</span>
+              <span className="tabular-nums">{current.targetPost?.year || 2026}</span>
             </div>
           </div>
         </div>
