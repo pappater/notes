@@ -7,6 +7,7 @@ import type { BlogPost } from '../types/blog.ts';
 import { buildShortPostUrl } from '../lib/shortCode.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 import { FlowProductionPackSection } from './FlowProductionPackSection.tsx';
+import { MockPoetExploreStrip } from './MockPoetExploreStrip.tsx';
 
 interface DispatchDetailPageProps {
   post: BlogPost;
@@ -15,6 +16,7 @@ interface DispatchDetailPageProps {
   onBack: () => void;
   onOpenArchive: () => void;
   onOpenShortener?: () => void;
+  onOpenQuickNotes?: () => void;
   onSelectPost: (post: BlogPost) => void;
 }
 
@@ -206,6 +208,7 @@ export function DispatchDetailPage({
   onBack,
   onOpenArchive,
   onOpenShortener,
+  onOpenQuickNotes,
   onSelectPost,
 }: DispatchDetailPageProps) {
   const [fontPair, setFontPair] = useState<FontPair>('editorial');
@@ -353,6 +356,21 @@ export function DispatchDetailPage({
                   className="hidden sm:inline-block text-[#0A0C08] hover:text-[#F21B0D] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   Shortener
+                </button>
+              </>
+            )}
+
+            {onOpenQuickNotes && (
+              <>
+                <span aria-hidden="true" className="text-[#0A0C08]/35 hidden sm:inline">
+                  /
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenQuickNotes}
+                  className="hidden sm:inline-block text-[#0A0C08] hover:text-[#F21B0D] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  Quick Notes
                 </button>
               </>
             )}
@@ -801,6 +819,8 @@ export function DispatchDetailPage({
               <span>Explore All {allPosts.length} Essays &rarr;</span>
             </button>
           </div>
+
+          <MockPoetExploreStrip compact />
         </div>
       </section>
     </motion.div>

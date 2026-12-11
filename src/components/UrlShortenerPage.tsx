@@ -21,6 +21,7 @@ import { motion } from 'motion/react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { auth, googleProvider } from '../lib/firebase.ts';
 import { buildShortPostUrl } from '../lib/shortCode.ts';
+import { MockPoetExploreStrip } from './MockPoetExploreStrip.tsx';
 import {
   NOTE_MAX,
   SHORT_CODE_MAX,
@@ -795,17 +796,20 @@ export function UrlShortenerPage({
         </div>
 
         {/* BOTTOM STRIP */}
-        <footer className="px-5 sm:px-10 py-4 bg-[#0A0C08] text-[#FFFFFF] flex flex-wrap items-center justify-between gap-4 font-mono-code text-xs">
-          <span className="uppercase font-bold">
-            IN TRANSIT · SHORT LINK STUDIO
-          </span>
-          <button
-            type="button"
-            onClick={onBackToHome}
-            className="uppercase font-bold hover:text-[#F21B0D] transition-colors cursor-pointer"
-          >
-            Return to Home
-          </button>
+        <footer className="px-5 sm:px-10 py-5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <span className="uppercase font-bold">
+              IN TRANSIT · SHORT LINK STUDIO
+            </span>
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="uppercase font-bold hover:text-[#F21B0D] transition-colors cursor-pointer"
+            >
+              Return to Home
+            </button>
+          </div>
+          <MockPoetExploreStrip compact />
         </footer>
       </div>
     </motion.div>

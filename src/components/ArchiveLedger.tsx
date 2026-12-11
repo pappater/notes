@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ArchiveFilter, BlogPost } from '../types/blog.ts';
 import { matchesArchiveFilter } from '../lib/markdownPosts.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
+import { MockPoetExploreStrip } from './MockPoetExploreStrip.tsx';
 
 interface ArchiveLedgerProps {
   posts: BlogPost[];
@@ -486,6 +487,10 @@ export function ArchiveLedger({
             Return to Home
           </button>
         </footer>
+
+        <div className="px-5 sm:px-10 py-5 bg-[#0A0C08] text-[#FFFFFF] border-t-2 border-[#0A0C08]">
+          <MockPoetExploreStrip compact />
+        </div>
       </div>
     </motion.div>
   );

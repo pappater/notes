@@ -1,25 +1,26 @@
 ---
 layout: post
-title: "MockPoet — A Quiet Literary Reading Room Hosted on Gists and Pages"
+title: "MockPoet — Email Digests, Daily Bitmaps, Word Search & a Quiet Reading Room on Gists"
 date: 2026-12-05 22:05:00 +0530
 categories: github code tamil literature
 ---
 
-There is a strange habit in software where people build an entire SaaS backend just to publish fifty poems or six short novels, and then shut the server down two years later because paying monthly rent for twelve readers starts feeling silly. [MockPoet](https://github.com/pappater/mockpoet)—running live at [pappater.github.io/mockpoet](https://pappater.github.io/mockpoet/)—was my way of keeping an entire literary reading room alive on static GitHub Pages without paying a single rupee for servers.
+There is a strange habit in software where people spin up an entire monthly SaaS cluster just to publish fifty poems or six short novels, and then shut everything down two years later because server bills feel heavier than the writing. [MockPoet](https://github.com/pappater/mockpoet)—running live at [pappater.github.io/mockpoet](https://pappater.github.io/mockpoet/)—keeps an expanding literary studio alive completely on **GitHub Pages and GitHub Gists**, with zero backend rent.
 
-Instead of a traditional database cluster, all serialized stories, daily poems, dramas, and bilingual aphorisms live inside **GitHub Gists** updated quietly on schedule by GitHub Actions using `gemini-4-hydrogen`. When you open the React 19 + Vite reader, it feels like an actual print library rather than a generic web feed.
+Powered by scheduled GitHub Actions and `gemini-4-hydrogen`, new prose, poems, puzzles, and visual bitmaps land quietly inside versioned Gists every day while the React 19 + Vite frontend stays calm and paper-first.
 
-## Six Rooms Inside One Archive
+## What Lives Inside MockPoet Today
 
-Over time, `MockPoet` grew into six distinct shelves—each with its own rhythm, cadence, and script tradition:
+What began as an archival book reader has grown into a full multi-room literary paper:
 
-- **Completed Novels:** Six full-length editions sitting finished on the rack—*The Weight of Promises*, *The Indifferent Shore*, *Moonbound Devotion*, *The Sun Also Rises Again*, *Clueless Mind*, and *The Bureaucratic Odyssey*.
-- **Daily Short Fiction:** Ongoing daily dispatches in *The Paper Lantern* alongside the finished 297-story *Flying Banana* archive.
-- **English & Tamil Poetry:** *Salt & Amber*, *Hydrogen Jukebox*, *Of Old Man*, *Wandering Minstrel*, and **காற்றில் கலந்த கவிதை**—spanning Sangam landscapes, Bharathiyar cadences, Venba couplets, and modern *Pudukkavithai*, paired with the hourly `@mockpoet` Tumblr bot.
-- **Essays, Stage Dramas & Kurals:** *The Curious Ledger* sorted by reading difficulty, three-act chamber mysteries like *The Clockmaker's Alibi* and *Glass Houses on Monsoon Street*, plus bilingual *Pocket Wisdom & Kurals*.
+- **The Main Library & Reader (`/reader`):** Six completed novels (*The Weight of Promises*, *The Indifferent Shore*, *Moonbound Devotion*, *The Sun Also Rises Again*, *Clueless Mind*, and *The Bureaucratic Odyssey*), 297 finished *Flying Banana* stories, ongoing daily dispatches in *The Paper Lantern*, bilingual **Tamil Poetry (`காற்றில் கலந்த கவிதை`)**, English verse suites (*Salt & Amber*, *Hydrogen Jukebox*, *Of Old Man*, *Wandering Minstrel*), chamber stage dramas, and bilingual *Pocket Wisdom & Kurals*.
+- **Daily Email Digest (`/digest`):** A curated daily letter and 30-day browsable archive bringing fresh fiction excerpts, verse, and reading prompts straight to subscribers' inboxes without noisy algorithmic feeds.
+- **Daily Bayer Bitmaps (`/bitmaps`):** Quiet monochrome animated ordered-dither (Bayer bitmap) visual studies generated daily to accompany the written work—small black-and-white mechanical prints that breathe slowly in the browser.
+- **Crossword & Word Search (`/word-search`):** Daily literary Word Search and crossword grid puzzles built around vocabulary drawn from the reading room's stories and poems.
+- **Stray Ink & Automated Poem Bots (`/stray-ink`):** Live chronological wire of short fugitive poems as they arrive, feeding automated hourly dispatches to the [`@mockpoet` Tumblr bot](https://mockpoet.tumblr.com/) and three-hour posts on X.
 
 ## Built for Long Reading, Not Quick Scrolling
 
-Nothing breaks a story faster than staring at harsh `#FFFFFF` browser backgrounds or losing your spot in a Tamil book. Inside `MockPoet`, the reading studio gives you four paper tones (**Warm Paper**, **Sepia**, **Slate Soft**, and **Midnight Ink**), lets you toggle between continuous scroll and crisp **Book Pages**, highlights passages with personal margin notes synced via Google Sign-In, and packs complete editions offline into standards-compliant **Kindle `.epub`** files (`JSZip`) or **Unicode Tamil PDFs**.
+Inside the long-form [Reader](https://pappater.github.io/mockpoet/reader), four paper tones (**Warm Paper**, **Sepia**, **Slate Soft**, and **Midnight Ink**) replace glaring `#FFFFFF` screens. You can toggle between continuous scroll and crisp **Book Pages**, highlight lines with Google Sign-In margin notes, and export complete editions offline as **Kindle `.epub`** files (`JSZip`) or **Unicode Tamil PDFs**.
 
-And if you only want two lines of calm delivered to your day, you can turn on native desktop notifications or subscribe to daily Gmail story-gist digests—keeping the whole literary shelf ticking gently on top of GitHub Gists and Pages over at [github.com/pappater/mockpoet](https://github.com/pappater/mockpoet).
+All source code, scheduled Gist sync workflows, and daily automation scripts live openly at [github.com/pappater/mockpoet](https://github.com/pappater/mockpoet).

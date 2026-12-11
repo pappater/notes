@@ -7,6 +7,7 @@ import { ArchiveLedger } from './components/ArchiveLedger.tsx';
 import { DispatchDetailPage } from './components/DispatchDetailPage.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LandingPage } from './components/LandingPage.tsx';
+import { QuickNotesPage } from './components/QuickNotesPage.tsx';
 import { UrlShortenerPage } from './components/UrlShortenerPage.tsx';
 import { getStaticBundledPosts } from './lib/markdownPosts.ts';
 import { RESERVED_CODES, getAppBaseDir } from './lib/shortCode.ts';
@@ -19,7 +20,7 @@ import type { ArchiveFilter, BlogPost } from './types/blog.ts';
 
 gsap.registerPlugin(ScrollTrigger);
 
-type AppView = 'home' | 'archive' | 'shortener';
+type AppView = 'home' | 'archive' | 'shortener' | 'notes';
 
 interface RouteState {
   view: AppView;
@@ -61,7 +62,9 @@ function readRouteFromUrl(posts: BlogPost[]): RouteState {
       ? 'archive'
       : viewParam === 'shortener'
         ? 'shortener'
-        : 'home';
+        : viewParam === 'notes'
+          ? 'notes'
+          : 'home';
 
   return {
     view,
@@ -165,7 +168,7 @@ export default function App() {
       const codes = new Set(knownShortCodes);
       if (externalCode) codes.add(externalCode);
       url.pathname = getAppBaseDir(codes);
-      if (view === 'archive' || view === 'shortener') {
+      if (view === 'archive' || view === 'shortener' || view === 'notes') {
         url.searchParams.set('view', view);
       } else {
         url.searchParams.delete('view');
@@ -186,7 +189,8 @@ export default function App() {
     (post: BlogPost) => {
       setExternalCode(null);
       setOpenPostId(post.id);
-      pushRoute(activeView === 'shortener' ? 'home' : activeView, post.id);
+      const nextView = activeView === 'shortener' || activeView === 'notes' ? 'home' : activeView;
+      pushRoute(nextView, post.id);
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true });
       } else {
@@ -198,7 +202,8 @@ export default function App() {
 
   const handleCloseDetail = useCallback(() => {
     setOpenPostId(null);
-    pushRoute(activeView === 'shortener' ? 'home' : activeView, null);
+    const nextView = activeView === 'shortener' || activeView === 'notes' ? 'home' : activeView;
+    pushRoute(nextView, null);
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
@@ -350,7 +355,15 @@ export default function App() {
                 onBack={handleCloseDetail}
                 onOpenArchive={() => handleNavigateView('archive', 'All')}
                 onOpenShortener={() => handleNavigateView('shortener')}
+                onOpenQuickNotes={() => handleNavigateView('notes')}
                 onSelectPost={handleOpenPost}
+              />
+            ) : activeView === 'notes' ? (
+              <QuickNotesPage
+                key="quick-notes"
+                totalEssays={posts.length}
+                onBackToHome={() => handleNavigateView('home')}
+                onOpenArchive={() => handleNavigateView('archive', 'All')}
               />
             ) : activeView === 'shortener' ? (
               <UrlShortenerPage
@@ -375,6 +388,7 @@ export default function App() {
                 onOpenPost={handleOpenPost}
                 onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
                 onOpenShortener={() => handleNavigateView('shortener')}
+                onOpenQuickNotes={() => handleNavigateView('notes')}
                 onScrollToSection={scrollToSection}
               />
             )}

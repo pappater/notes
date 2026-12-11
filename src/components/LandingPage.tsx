@@ -1,11 +1,17 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, Link2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, Link2, StickyNote } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ArchiveFilter, BlogPost } from '../types/blog.ts';
+import {
+  MOCKPOET_FEATURE_LINKS,
+  MOCKPOET_HOME_URL,
+  MOCKPOET_REPO_URL,
+} from '../lib/mockpoetLinks.ts';
 import { AllEssaysPosterSection } from './AllEssaysPosterSection.tsx';
 import { MirrorPrintStage, type SharedRisoMotion } from './MirrorPrintStage.tsx';
-import { PerspectivesPosterSection } from './PerspectivesPosterSection.tsx';
+import { MockPoetExploreStrip } from './MockPoetExploreStrip.tsx';
+import { type PerspectiveEntry, PerspectivesPosterSection } from './PerspectivesPosterSection.tsx';
 import { SketchbookSpreadSection } from './SketchbookSpreadSection.tsx';
 import { type SpotlightPosterItem, SpotlightPosterSection } from './SpotlightPosterSection.tsx';
 
@@ -16,6 +22,7 @@ interface LandingPageProps {
   onOpenPost: (post: BlogPost) => void;
   onOpenArchive: (shelf?: ArchiveFilter) => void;
   onOpenShortener?: () => void;
+  onOpenQuickNotes?: () => void;
   onScrollToSection?: (id: string) => void;
 }
 
@@ -35,6 +42,7 @@ export function LandingPage({
   onOpenPost,
   onOpenArchive,
   onOpenShortener,
+  onOpenQuickNotes,
   onScrollToSection,
 }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,38 +65,100 @@ export function LandingPage({
     const cribWatchPost = findPostByHints(posts, ['cribwatch-zero-node', 'cribwatch']);
     const mockPoetPost = findPostByHints(posts, ['mockpoet']);
 
-    const muharramPost = findPostByHints(posts, ['muharram-at-charminar']);
-    const uglyPost = findPostByHints(posts, ['but-ugly']);
+    const ep1 = findPostByHints(posts, ['the-blank-man-ep01']);
+    const ep2 = findPostByHints(posts, ['the-blank-man-ep02']);
+    const ep3 = findPostByHints(posts, ['the-blank-man-ep03']);
+    const ep4 = findPostByHints(posts, ['the-blank-man-ep04']);
 
-    const featureDispatches: {
-      post: BlogPost;
-      variant: 'cinema' | 'city' | 'monsoon' | 'code';
-      tag: string;
-    }[] = [
+    const pearlPost = findPostByHints(posts, ['the-pearl-john-steinbeck']);
+    const ammaVanthalPost = findPostByHints(posts, ['amma-vanthal']);
+    const cluelessManPost = findPostByHints(posts, ['archive-of-a-clueless-man']);
+
+    const greatFreedomPost = findPostByHints(posts, ['great-freedom']);
+    const leclissePost = findPostByHints(posts, ['leclisse']);
+    const butUglyPost = findPostByHints(posts, ['but-ugly']);
+    const panrutiPost = findPostByHints(posts, ['panruti']);
+    const sambarPost = findPostByHints(posts, ['sambar-sadham']);
+
+    const perspectives: PerspectiveEntry[] = [
       {
-        post: findPostByHints(posts, ['great-freedom']) || posts[0],
-        variant: 'cinema' as const,
-        tag: 'Cinema Critique',
+        id: 'blank-man-series',
+        leftWord: 'blank',
+        rightWord: 'man',
+        micro: 'வெற்று மனிதன் · 4-part bilingual series',
+        kicker: 'Original Tamil & English Fiction',
+        headline: 'A 35-year-old seeing human rituals for the first time.',
+        description:
+          'Raised behind locked doors until age thirty-five, he follows seven paper fragments left inside a rusted biscuit tin—stepping into a mourning house, a government clinic corridor, a sub-registrar verandah, and a Panruti wedding dining hall.',
+        primaryCta: 'Read Latest · Episode 04',
+        post: ep4 || ep3 || ep1 || posts[0],
+        works: [
+          ...(ep1 ? [{ label: 'Ep. 01 · Death House', post: ep1 }] : []),
+          ...(ep2 ? [{ label: 'Ep. 02 · Blue Slips', post: ep2 }] : []),
+          ...(ep3 ? [{ label: 'Ep. 03 · 1994 Registry', post: ep3 }] : []),
+          ...(ep4 ? [{ label: 'Ep. 04 · Dining Hall', post: ep4 }] : []),
+        ],
       },
       {
-        post: muharramPost || posts[1],
-        variant: 'city' as const,
-        tag: 'Old City Dusk',
+        id: 'books-and-reading',
+        leftWord: 'books',
+        rightWord: 'pages',
+        micro: '6 novels, email digests, bitmaps & word search',
+        kicker: 'Books, Novels & Literary Reading Room',
+        headline: 'Six original novels, Tamil classics & daily reading pages.',
+        description:
+          'Inside MockPoet live six full novels, daily Paper Lantern dispatches, Tamil verse, daily Email Digests, Bayer Bitmaps, Word Search puzzles, and Kindle downloads—alongside notes on John Steinbeck’s The Pearl and Th. Janakiraman’s Amma Vanthal.',
+        primaryCta: 'Read About MockPoet',
+        post: mockPoetPost || pearlPost || posts[1],
+        works: [
+          { label: 'MockPoet Novels', url: 'https://pappater.github.io/mockpoet/reader' },
+          { label: 'Daily Email Digest', url: 'https://pappater.github.io/mockpoet/digest' },
+          { label: 'Word Search Crossword', url: 'https://pappater.github.io/mockpoet/word-search' },
+          ...(pearlPost ? [{ label: 'The Pearl (Steinbeck)', post: pearlPost }] : []),
+          ...(ammaVanthalPost ? [{ label: 'Amma Vanthal', post: ammaVanthalPost }] : []),
+          ...(cluelessManPost ? [{ label: 'Clueless Man Archive', post: cluelessManPost }] : []),
+        ],
       },
       {
-        post: uglyPost || posts[2],
-        variant: 'monsoon' as const,
-        tag: 'Nocturne Prose',
+        id: 'web-apps-and-tools',
+        leftWord: 'offline',
+        rightWord: 'apps',
+        micro: 'storesync, shopcast, cribwatch, ottraikal & notes',
+        kicker: 'Independent Web Apps & Counter Software',
+        headline: 'Calm, practical web apps built for counters, nurseries & reading.',
+        description:
+          'Software shaped for everyday life without cloud bloat: StoreSync offline retail POS and ledger sync, ShopCast counter displays, CribWatch private nursery monitoring, Ottraikal visual discovery, MockPoet, and Quick Notes.',
+        primaryCta: 'Read StoreSync Story',
+        post: storeSyncPost || shopCastPost || ottraikalPost || posts[2],
+        works: [
+          ...(storeSyncPost ? [{ label: 'StoreSync POS', post: storeSyncPost }] : []),
+          ...(shopCastPost ? [{ label: 'ShopCast Signage', post: shopCastPost }] : []),
+          ...(cribWatchPost ? [{ label: 'CribWatch Monitor', post: cribWatchPost }] : []),
+          ...(ottraikalPost ? [{ label: 'Ottraikal Archive', post: ottraikalPost }] : []),
+          ...(onOpenQuickNotes ? [{ label: 'Open Quick Notes', onAction: onOpenQuickNotes }] : []),
+          ...(onOpenShortener ? [{ label: 'URL Shortener', onAction: onOpenShortener }] : []),
+        ],
       },
       {
-        post: findPostByHints(posts, ['automating-with-git-hooks']) || posts[3],
-        variant: 'code' as const,
-        tag: 'Shell & Git Craft',
+        id: 'cinema-and-streets',
+        leftWord: 'street',
+        rightWord: 'cinema',
+        micro: 'panruti, chennai monsoon, l’eclisse & great freedom',
+        kicker: 'Cinema Criticism & Town Notebooks',
+        headline: 'Four years of monsoon roads, small-town mornings & slow film frames.',
+        description:
+          'Field notebooks across Panruti, Jawadhu Hills, Poondi Lake, and rainy Chennai intersections, paired with reflections on Sebastian Meise’s Great Freedom, Antonioni’s L’Eclisse, and Alain Resnais’s Hiroshima Mon Amour.',
+        primaryCta: 'Read Great Freedom',
+        post: greatFreedomPost || leclissePost || butUglyPost || posts[3],
+        works: [
+          ...(greatFreedomPost ? [{ label: 'Great Freedom (Film)', post: greatFreedomPost }] : []),
+          ...(leclissePost ? [{ label: "L'Eclisse (Antonioni)", post: leclissePost }] : []),
+          ...(butUglyPost ? [{ label: 'But UGLY (Monsoon)', post: butUglyPost }] : []),
+          ...(panrutiPost ? [{ label: 'Panruti Notes', post: panrutiPost }] : []),
+          ...(sambarPost ? [{ label: 'Sambar Sadham', post: sambarPost }] : []),
+        ],
       },
-    ].filter(
-      (item): item is { post: BlogPost; variant: 'cinema' | 'city' | 'monsoon' | 'code'; tag: string } =>
-        Boolean(item.post)
-    );
+    ];
 
     return {
       storeSyncPost,
@@ -96,9 +166,9 @@ export function LandingPage({
       ottraikalPost,
       cribWatchPost,
       mockPoetPost,
-      featureDispatches,
+      perspectives,
     };
-  }, [posts]);
+  }, [posts, onOpenQuickNotes, onOpenShortener]);
 
   const spotlights: SpotlightPosterItem[] = useMemo(
     () => [
@@ -154,14 +224,15 @@ export function LandingPage({
         id: 'mockpoet',
         label: 'MockPoet',
         quote:
-          'Six completed novels, hundreds of short fictions, English & Tamil poetry, and Kindle editions—kept alive permanently on GitHub Gists and Pages.',
+          'Daily Email Digests, animated Bayer Bitmaps, Word Search Crosswords, live Stray Ink poems, novels, and Kindle editions—all in one quiet reading room.',
         caption:
-          'Archival literary reading room with bilingual Tamil poetry, multi-act stage dramas, offline EPUB/PDF exports, and daily digests.',
-        stackedWords: ['Mock', 'Poet', 'Library'],
-        footerScript: 'காற்றில் கலந்த கவிதை — MOCKPOET',
+          'Archival literary reading room with daily Email Digests, Daily Bitmaps, Word Search puzzles, Stray Ink, hourly Tumblr poems, and Kindle editions.',
+        stackedWords: ['Mock', 'Poet', 'Studio'],
+        footerScript: 'DIGEST · BITMAPS · CROSSWORD · POEMS',
         targetPost: curated.mockPoetPost || posts[4],
-        repoUrl: 'https://github.com/pappater/mockpoet',
-        liveUrl: 'https://pappater.github.io/mockpoet/',
+        repoUrl: MOCKPOET_REPO_URL,
+        liveUrl: MOCKPOET_HOME_URL,
+        featureLinks: MOCKPOET_FEATURE_LINKS,
       },
     ],
     [curated, posts]
@@ -225,6 +296,16 @@ export function LandingPage({
             <div className="text-right font-mono-code text-xs space-y-1">
               <p className="font-bold tabular-nums">2022 – 2026 · {posts.length} essays</p>
               <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                {onOpenQuickNotes && (
+                  <button
+                    type="button"
+                    onClick={onOpenQuickNotes}
+                    className="inline-flex items-center gap-1.5 text-[#111316] font-bold hover:text-[#C93322] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                  >
+                    <StickyNote className="w-3.5 h-3.5" />
+                    <span>quick notes</span>
+                  </button>
+                )}
                 {onOpenShortener && (
                   <button
                     type="button"
@@ -323,6 +404,17 @@ export function LandingPage({
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
 
+                  {onOpenQuickNotes && (
+                    <button
+                      type="button"
+                      onClick={onOpenQuickNotes}
+                      className="editorial-link gap-1.5 font-mono-code text-xs font-bold text-[#111316] hover:text-[#C93322] cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <StickyNote className="w-3.5 h-3.5" />
+                      <span>Quick Notes</span>
+                    </button>
+                  )}
+
                   {onOpenShortener && (
                     <button
                       type="button"
@@ -364,7 +456,7 @@ export function LandingPage({
 
       {/* SPREAD 02: SWISS GRID PERSPECTIVES POSTER (EDGE-TO-EDGE) */}
       <PerspectivesPosterSection
-        items={curated.featureDispatches}
+        items={curated.perspectives}
         totalCount={posts.length}
         onOpenPost={onOpenPost}
         onScrollToIndex={() => scrollTo('all-dispatches')}
@@ -380,38 +472,52 @@ export function LandingPage({
         onOpenArchive={onOpenArchive}
       />
 
-      {/* CLEAN COLOPHON FOOTER */}
+      {/* CLEAN COLOPHON FOOTER + MOCKPOET FEATURE LINKS */}
       <footer className="w-full bg-[#0A0C08] text-[#FFFFFF] border-t-2 border-[#0A0C08]">
-        <div className="w-full max-w-[1600px] mx-auto py-12 sm:py-16 px-5 sm:px-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="space-y-1">
-            <p className="font-sans-ui font-black text-2xl sm:text-4xl tracking-[-0.04em] uppercase text-[#FFFFFF]">
-              IN TRANSIT · 2022–2026
-            </p>
-            <p className="font-display italic text-lg text-[#FFFFFF]/80">
-              {posts.length} markdown essays on cinema, monsoon &amp; memory.
-            </p>
-          </div>
+        <div className="w-full max-w-[1600px] mx-auto py-12 sm:py-16 px-5 sm:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="space-y-1">
+              <p className="font-sans-ui font-black text-2xl sm:text-4xl tracking-[-0.04em] uppercase text-[#FFFFFF]">
+                IN TRANSIT · 2022–2026
+              </p>
+              <p className="font-display italic text-lg text-[#FFFFFF]/80">
+                {posts.length} markdown essays on cinema, monsoon &amp; memory.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {onOpenShortener && (
+            <div className="flex flex-wrap items-center gap-3">
+              {onOpenQuickNotes && (
+                <button
+                  type="button"
+                  onClick={onOpenQuickNotes}
+                  className="inline-flex items-center gap-2 px-5 py-3 border-2 border-[#FFFFFF] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <StickyNote className="w-4 h-4" />
+                  <span>Quick Notes</span>
+                </button>
+              )}
+              {onOpenShortener && (
+                <button
+                  type="button"
+                  onClick={onOpenShortener}
+                  className="inline-flex items-center gap-2 px-5 py-3 border-2 border-[#FFFFFF] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Link2 className="w-4 h-4" />
+                  <span>URL Shortener Studio</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onOpenShortener}
-                className="inline-flex items-center gap-2 px-5 py-3 border-2 border-[#FFFFFF] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                onClick={() => onOpenArchive('All')}
+                className="inline-flex items-center gap-2 px-5 py-3 bg-[#F21B0D] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Link2 className="w-4 h-4" />
-                <span>URL Shortener Studio</span>
+                <span>Open Full-Screen Archive Ledger</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onOpenArchive('All')}
-              className="inline-flex items-center gap-2 px-5 py-3 bg-[#F21B0D] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#FFFFFF] hover:text-[#0A0C08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>Open Full-Screen Archive Ledger</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            </div>
           </div>
+
+          <MockPoetExploreStrip />
         </div>
       </footer>
     </div>

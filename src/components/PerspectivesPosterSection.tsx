@@ -3,18 +3,25 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import type { BlogPost } from '../types/blog.ts';
 
-export interface PerspectiveEntry {
-  post: BlogPost;
-  variant: 'cinema' | 'city' | 'monsoon' | 'code';
-  tag: string;
+export interface PerspectiveWorkLink {
+  label: string;
+  post?: BlogPost;
+  url?: string;
+  onAction?: () => void;
 }
 
-const PERSPECTIVE_WORDS: { left: string; right: string; micro: string }[] = [
-  { left: 'watch', right: 'closer', micro: 'cinema critique' },
-  { left: 'walk', right: 'older', micro: 'old city dusk' },
-  { left: 'feel', right: 'louder', micro: 'monsoon prose' },
-  { left: 'build', right: 'quieter', micro: 'shell & git craft' },
-];
+export interface PerspectiveEntry {
+  id: string;
+  leftWord: string;
+  rightWord: string;
+  micro: string;
+  kicker: string;
+  headline: string;
+  description: string;
+  primaryCta: string;
+  post: BlogPost;
+  works: PerspectiveWorkLink[];
+}
 
 const BEAM_ANGLES = [-4, 2, -7, 4];
 
@@ -30,7 +37,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
       className="w-full max-w-[540px] h-auto block overflow-visible"
     >
       <defs>
-        {/* Fine diagonal engraving cross-hatch pattern for trench coat shadows & cast shadow */}
         <pattern id="ink-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(34)">
           <line x1="0" y1="0" x2="0" y2="6" stroke="#111316" strokeWidth="1.5" />
         </pattern>
@@ -49,7 +55,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
         </clipPath>
       </defs>
 
-      {/* Dramatic Sweeping Noir Streetlamp Light Cone & Crimson Hatch Aura */}
       <motion.g
         style={{ transformOrigin: '240px -20px' }}
         animate={
@@ -71,7 +76,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
         <line x1="286" y1="-18" x2="468" y2="304" stroke="#111316" strokeWidth="0.9" strokeDasharray="3 5" opacity="0.24" />
       </motion.g>
 
-      {/* Wind-Whipped Woodcut Rain-Draft & Street Streaks */}
       {!reducedMotion && (
         <g opacity="0.52">
           {[
@@ -104,12 +108,10 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
         </g>
       )}
 
-      {/* Architectural horizon pavement lines & stippled kerb texture */}
       <line x1="18" y1="304" x2="528" y2="304" stroke="#111316" strokeWidth="2.2" />
       <line x1="0" y1="312" x2="540" y2="312" stroke="#111316" strokeWidth="1.2" />
       <rect x="0" y="312" width="540" height="18" fill="url(#pavement-dots)" />
 
-      {/* Dramatic Long Sidewalk Cast Shadow — tethered cleanly behind his heels */}
       <motion.g
         style={{ transformOrigin: '365px 304px' }}
         animate={
@@ -126,18 +128,14 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
         <polygon points="82,304 148,298 184,304 88,308" fill="url(#ink-hatch)" />
       </motion.g>
 
-      {/* PRIMARY FIGURE (BOTTOM-RIGHT STAGE): WEIGHTED NOIR FLÂNEUR WITH GROUNDED STANCE & FLOWING COAT */}
       <g transform="translate(115, 0)">
-        {/* Shoes firmly grounded on the sidewalk line y=304 (never lifting or clipping through the floor) */}
         <g>
-          {/* Rear leg & shoe grounded firmly */}
           <path d="M 220 198 L 154 293 L 130 293 L 198 194 Z" fill="#111316" />
           <path d="M 192 214 L 146 289 L 137 289 L 185 214 Z" fill="url(#ink-hatch)" />
           <line x1="132" y1="288" x2="154" y2="288" stroke="#FFFFFF" strokeWidth="1.6" />
           <path d="M 128 293 L 158 293 L 161 301 L 146 303 L 112 303 L 117 297 Z" fill="#111316" />
           <path d="M 121 297 L 139 296" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
 
-          {/* Front advancing leg & oxford shoe grounded firmly */}
           <path d="M 254 196 L 296 293 L 320 293 L 285 190 Z" fill="#111316" />
           <path d="M 278 202 L 311 289 L 300 289 L 270 206 Z" fill="#FFFFFF" opacity="0.88" />
           <path d="M 275 212 L 296 276" stroke="#111316" strokeWidth="2.2" strokeLinecap="round" />
@@ -146,7 +144,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
           <path d="M 314 296 L 333 299" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
         </g>
 
-        {/* Upper torso & coat breathe and shift forward smoothly around the hips */}
         <motion.g
           style={{ transformOrigin: '250px 202px' }}
           animate={
@@ -163,7 +160,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
           }
           transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
         >
-          {/* Rear Swing Arm (gentle natural counterweight sway) */}
           <motion.g
             style={{ transformOrigin: '290px 88px' }}
             animate={reducedMotion ? {} : { rotate: [-4, 5, -4] }}
@@ -173,7 +169,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             <path d="M 292 161 L 301 163 L 300 174 L 291 171 Z" fill="#FFFFFF" stroke="#111316" strokeWidth="1.8" />
           </motion.g>
 
-          {/* Billowing Trench Coat Tail Flare (layered cloth wave in evening wind) */}
           <motion.g
             style={{ transformOrigin: '235px 140px' }}
             animate={
@@ -190,10 +185,8 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             <path d="M 188 196 L 214 148 M 202 199 L 222 158" stroke="#FFFFFF" strokeWidth="1.35" strokeLinecap="round" />
           </motion.g>
 
-          {/* Structured Trench Coat / Blazer Torso with Dynamic Fold Planes */}
           <path d="M 232 76 L 254 71 L 269 116 L 281 74 L 296 81 L 302 128 L 298 196 L 204 206 L 194 152 Z" fill="#111316" />
 
-          {/* Crisp Dress Shirt Collar & Dramatic Crimson Tie Accent catching the wind */}
           <polygon points="251,72 281,74 274,118 259,110" fill="#FFFFFF" stroke="#111316" strokeWidth="2" />
           <motion.polygon
             points="268,78 275,78 273,115 267,108"
@@ -203,11 +196,9 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
           />
 
-          {/* High-contrast light catch on left shoulder, notched lapel & sleeve drape */}
           <path d="M 252 73 L 266 106 L 253 102 L 245 84 Z" fill="#FFFFFF" />
           <path d="M 281 76 L 292 84 L 284 114 L 273 114 Z" fill="url(#ink-hatch)" />
 
-          {/* Coat front flap edge, buttons, pocket welt & storm flap hatching */}
           <line x1="268" y1="117" x2="263" y2="199" stroke="#FFFFFF" strokeWidth="1.8" />
           <circle cx="258" cy="134" r="2.2" fill="#FFFFFF" />
           <circle cx="256" cy="154" r="2.2" fill="#FFFFFF" />
@@ -215,7 +206,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
           <path d="M 205 196 L 222 146 M 218 199 L 233 158 M 277 195 L 286 142" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
           <path d="M 206 168 L 234 156 L 228 198 L 201 202 Z" fill="url(#ink-cross)" opacity="0.65" />
 
-          {/* Sculpted Head Profile, Glasses Lens Glint & Contemplative Turn */}
           <motion.g
             style={{ transformOrigin: '264px 72px' }}
             animate={reducedMotion ? {} : { rotate: [-1.4, 2.2, -1.4] }}
@@ -237,7 +227,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
               strokeLinejoin="round"
               fill="#FFFFFF"
             />
-            {/* Dramatic Noir Glint sweeping across Eyeglass Frame */}
             <g clipPath="url(#glasses-lens-clip)">
               <rect x="275" y="40" width="11" height="7" fill="#FFFFFF" opacity="0.35" />
               {!reducedMotion && (
@@ -261,7 +250,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             />
           </motion.g>
 
-          {/* Forward Arm Clutching Rolled Essay Folio with Fluttering Crimson Ribbon */}
           <motion.g
             style={{ transformOrigin: '236px 84px' }}
             animate={reducedMotion ? {} : { rotate: [-2.8, 2.8, -2.8] }}
@@ -273,7 +261,6 @@ function StridingManWoodcutArtwork({ activeIdx }: { activeIdx: number }) {
             <polygon points="238,166 266,158 272,175 243,182" fill="#FFFFFF" stroke="#111316" strokeWidth="2" />
             <line x1="244" y1="170" x2="264" y2="164" stroke="#C93322" strokeWidth="1.6" />
             <line x1="246" y1="175" x2="262" y2="170" stroke="#111316" strokeWidth="1.3" />
-            {/* Crimson bookmark ribbon fluttering off the rolled manuscript */}
             <motion.path
               d="M 267 167 Q 277 172 284 168"
               stroke="#C93322"
@@ -327,14 +314,14 @@ export function PerspectivesPosterSection({
         {/* Top Micro Corner Annotations & Section Title */}
         <div className="px-5 sm:px-10 pt-8 sm:pt-12 flex flex-wrap items-start justify-between gap-4 font-sans-ui text-xs text-[#111316]/85 leading-tight">
           <div className="space-y-1">
-            <p className="max-w-[160px] font-bold">
-              02 · select an index to enter essay
+            <p className="max-w-[190px] font-bold">
+              02 · pick a shelf to inspect works inside
             </p>
             <span className="inline-block font-mono-code font-bold text-sm">(&larr;)</span>
           </div>
 
           <h2 className="font-sans-ui font-black uppercase tracking-[-0.04em] text-2xl sm:text-4xl text-[#111316]">
-            Four Perspectives
+            Four Worlds &amp; Perspectives
           </h2>
 
           <button
@@ -353,26 +340,26 @@ export function PerspectivesPosterSection({
         {/* Giant Typographic Rows (01) to (04) */}
         <div className="px-5 sm:px-10 pt-6 pb-8 space-y-1 sm:space-y-2">
           {items.map((item, idx) => {
-            const pair = PERSPECTIVE_WORDS[idx % PERSPECTIVE_WORDS.length];
             const isActive = activeIdx === idx;
             return (
               <div
-                key={item.post.id}
+                key={item.id}
                 onMouseEnter={() => setActiveIdx(idx)}
                 className="group relative flex flex-wrap items-baseline justify-between gap-x-4 cursor-pointer py-0.5"
               >
                 <button
                   type="button"
-                  onClick={() => onOpenPost(item.post)}
+                  onClick={() => setActiveIdx(idx)}
                   onFocus={() => setActiveIdx(idx)}
+                  aria-pressed={isActive}
                   className="w-full text-left flex flex-wrap items-baseline justify-between gap-x-6 cursor-pointer"
                 >
                   <span
-                    className={`font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.6rem,10.2vw,8.6rem)] transition-colors duration-200 ${
+                    className={`font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.2rem,9.2vw,8rem)] transition-colors duration-200 ${
                       isActive ? 'text-[#111316]' : 'text-[#111316]/30 group-hover:text-[#111316]/80'
                     }`}
                   >
-                    {pair.left}
+                    {item.leftWord}
                   </span>
 
                   <span className="inline-flex items-baseline gap-2 sm:gap-4 font-sans-ui">
@@ -383,17 +370,17 @@ export function PerspectivesPosterSection({
                     >
                       (0{idx + 1})
                     </span>
-                    <span className="hidden md:inline font-mono-code text-xs tracking-tight text-[#111316]/65">
-                      {pair.micro}
+                    <span className="hidden md:inline font-mono-code text-xs tracking-tight text-[#111316]/75 font-bold">
+                      {item.micro}
                     </span>
                   </span>
 
                   <span
-                    className={`font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.6rem,10.2vw,8.6rem)] transition-colors duration-200 ${
+                    className={`font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.2rem,9.2vw,8rem)] transition-colors duration-200 ${
                       isActive ? 'text-[#111316]' : 'text-[#111316]/30 group-hover:text-[#111316]/80'
                     }`}
                   >
-                    {pair.right}
+                    {item.rightWord}
                   </span>
                 </button>
               </div>
@@ -401,37 +388,82 @@ export function PerspectivesPosterSection({
           })}
         </div>
 
-        {/* Lower Split: Condensed Active Essay Excerpt + Detailed Woodcut Striding Figure */}
+        {/* Lower Split: Rich Context, Key Titles & Live App Links + Woodcut Striding Figure */}
         <div className="px-5 sm:px-10 pt-2 pb-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-6 space-y-4 pb-10">
-            <div className="flex items-center justify-between border-b border-[#111316]/18 pb-2 font-mono-code text-xs text-[#111316]/70">
-              <span>0{activeIdx + 1} · {current.tag}</span>
-              <span className="tabular-nums">{current.post.displayDate} · {current.post.readingTimeMinutes} min</span>
+          <div className="lg:col-span-6 space-y-5 pb-10">
+            <div className="flex items-center justify-between border-b border-[#111316]/18 pb-2 font-mono-code text-xs text-[#111316]/75 font-bold">
+              <span>0{activeIdx + 1} · {current.kicker}</span>
+              <span className="tabular-nums">{current.micro}</span>
             </div>
 
             <AnimatePresence mode="wait">
               <motion.div
-                key={current.post.id}
+                key={current.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.2 }}
-                className="space-y-4"
+                className="space-y-5"
               >
-                <h3 className="font-display italic font-bold text-3xl sm:text-5xl leading-[0.98] tracking-tight text-[#111316]">
-                  {current.post.title}
+                <h3 className="font-display italic font-bold text-3xl sm:text-4xl lg:text-[44px] leading-[1.02] tracking-tight text-[#111316]">
+                  {current.headline}
                 </h3>
-                <p className="font-sans-ui text-base sm:text-lg text-[#111316]/78 leading-relaxed max-w-lg">
-                  {current.post.excerpt}
+
+                <p className="font-sans-ui text-base sm:text-lg text-[#111316]/80 leading-relaxed max-w-xl">
+                  {current.description}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => onOpenPost(current.post)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#111316] text-[#FFFFFF] font-mono-code text-xs font-bold hover:bg-[#C93322] transition-colors cursor-pointer"
-                >
-                  <span>Read Full Perspective</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
+
+                {/* Direct Works, Chapters, Books & Web Apps inside this Perspective */}
+                {current.works.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <p className="font-mono-code text-[11px] font-bold uppercase text-[#111316]/60">
+                      Included Chapters, Books &amp; Apps
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {current.works.map((work) =>
+                        work.url ? (
+                          <a
+                            key={work.label}
+                            href={work.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#111316]/35 bg-[#FFFFFF] text-[#111316] font-mono-code text-xs font-bold hover:bg-[#C93322] hover:text-[#FFFFFF] hover:border-[#C93322] transition-colors whitespace-nowrap"
+                          >
+                            <span>{work.label}</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <button
+                            key={work.label}
+                            type="button"
+                            onClick={() => {
+                              if (work.onAction) {
+                                work.onAction();
+                              } else if (work.post) {
+                                onOpenPost(work.post);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#111316]/35 bg-[#FFFFFF] text-[#111316] font-mono-code text-xs font-bold hover:bg-[#111316] hover:text-[#FFFFFF] transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <span>{work.label}</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPost(current.post)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#111316] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#C93322] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{current.primaryCta}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -441,7 +473,7 @@ export function PerspectivesPosterSection({
           </div>
         </div>
 
-        {/* Bottom Dark Pavement Strip (signature base edge of reference poster) */}
+        {/* Bottom Dark Pavement Strip */}
         <div
           aria-hidden="true"
           className="h-5 w-full bg-[#111316] border-t border-[#111316]"

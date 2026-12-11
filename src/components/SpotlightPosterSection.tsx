@@ -4,6 +4,12 @@ import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import type { BlogPost } from '../types/blog.ts';
 import type { MirrorPrintMode, SharedRisoMotion } from './MirrorPrintStage.tsx';
 
+export interface SpotlightFeatureLink {
+  label: string;
+  url: string;
+  tag?: string;
+}
+
 export interface SpotlightPosterItem {
   id: string;
   label: string;
@@ -14,6 +20,7 @@ export interface SpotlightPosterItem {
   targetPost?: BlogPost;
   repoUrl?: string;
   liveUrl?: string;
+  featureLinks?: SpotlightFeatureLink[];
   pdfUrl?: string;
   pdfDownloadName?: string;
   pdfMeta?: string;
@@ -682,14 +689,39 @@ export function SpotlightPosterSection({
           </div>
         </div>
 
-        {/* BOTTOM MONUMENTAL BLACK CLOSER BAND */}
-        <div className="px-5 sm:px-10 py-5 bg-[#0A0C08] text-[#FFFFFF] flex flex-wrap items-center justify-between gap-4">
-          <div className="font-sans-ui font-black tracking-[-0.045em] leading-[0.88] text-[clamp(2rem,5vw,4.4rem)] text-[#FFFFFF]">
-            {current.footerScript}
+        {/* BOTTOM MONUMENTAL BLACK CLOSER BAND & FEATURE STUB */}
+        <div className="px-5 sm:px-10 py-5 bg-[#0A0C08] text-[#FFFFFF] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="font-sans-ui font-black tracking-[-0.045em] leading-[0.88] text-[clamp(2rem,5vw,4.4rem)] text-[#FFFFFF]">
+              {current.footerScript}
+            </div>
+            <span className="font-mono-code text-xs font-bold uppercase text-[#FFFFFF]/65 tabular-nums">
+              IN TRANSIT · 0{activeNote + 1}/0{spotlights.length}
+            </span>
           </div>
-          <span className="font-mono-code text-xs font-bold uppercase text-[#FFFFFF]/65 tabular-nums">
-            IN TRANSIT · 0{activeNote + 1}/0{spotlights.length}
-          </span>
+
+          {current.featureLinks && current.featureLinks.length > 0 && (
+            <div className="pt-4 border-t border-[#FFFFFF]/20 flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D] shrink-0">
+                Available Features · Direct Links
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {current.featureLinks.map((feat) => (
+                  <a
+                    key={`${current.id}-${feat.label}`}
+                    href={feat.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#FFFFFF]/35 bg-[#FFFFFF]/5 text-[#FFFFFF] hover:bg-[#F21B0D] hover:text-[#0A0C08] hover:border-[#F21B0D] font-mono-code text-[11px] font-bold uppercase transition-colors whitespace-nowrap"
+                  >
+                    <span>{feat.label}</span>
+                    {feat.tag && <span className="opacity-65">· {feat.tag}</span>}
+                    <ArrowUpRight className="w-3 h-3 stroke-[2.2]" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
