@@ -2,8 +2,10 @@
 layout: post
 title: "The Yellow Snack"
 date: 2026-12-16 17:50:00 +0530
-categories: life thoughts
-tags: [thoughts, journal, raw]
+categories: series clueless-man-2 life thoughts
+series: "Clueless Man - 2"
+episode: 3
+tags: [series, clueless-man-2, thoughts, journal, raw]
 ---
 
 And yeah, things are like that. Somehow he felt so embarrassed about being stupid there. And he is the head of the hall. A partner, he is.
