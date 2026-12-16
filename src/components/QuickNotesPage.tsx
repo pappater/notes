@@ -46,6 +46,30 @@ function formatNoteTime(iso: string): string {
   }
 }
 
+function formatCloudSyncError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  let inner = raw;
+  if (raw.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed.error) inner = parsed.error;
+    } catch {
+      // ignore JSON parse errors
+    }
+  }
+  const lower = inner.toLowerCase();
+  if (lower.includes('quota exceeded')) {
+    return 'Daily Firestore quota exceeded. Your note is saved on this device.';
+  }
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return 'Cloud sync permission denied. Please sign out and sign in again with your verified Google account.';
+  }
+  if (lower.includes('offline') || lower.includes('network') || lower.includes('unavailable')) {
+    return 'Network unavailable — saved on this device and will sync when back online.';
+  }
+  return fallback;
+}
+
 export function QuickNotesPage({
   totalEssays,
   onBackToHome,
@@ -80,14 +104,29 @@ export function QuickNotesPage({
   const dirtyNoteRef = useRef<{ id: string; title: string; body: string } | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const migratedGuestRef = useRef(false);
+  const prevUidRef = useRef<string | null>(auth.currentUser?.uid ?? null);
+  const activeIdRef = useRef(activeId);
+  const draftTitleRef = useRef(draftTitle);
+  const draftBodyRef = useRef(draftBody);
+
+  activeIdRef.current = activeId;
+  draftTitleRef.current = draftTitle;
+  draftBodyRef.current = draftBody;
 
   const flushCloudWrite = useCallback(
     async (payload: { id: string; title: string; body: string }) => {
       const cleanTitle = payload.title.slice(0, QUICK_NOTE_TITLE_MAX);
       const cleanBody = payload.body.slice(0, QUICK_NOTE_BODY_MAX);
 
-      if (!user || !user.emailVerified) {
+      if (!user) {
         setSyncState('local');
+        dirtyNoteRef.current = null;
+        return;
+      }
+
+      if (!user.emailVerified) {
+        setSyncState('error');
+        setErrorMsg('Please verify your Google account email to sync notes to the cloud.');
         dirtyNoteRef.current = null;
         return;
       }
@@ -109,43 +148,92 @@ export function QuickNotesPage({
           isExistingCloudDoc: isExisting,
         });
         cloudIdsRef.current.add(payload.id);
-        dirtyNoteRef.current = null;
+        if (dirtyNoteRef.current?.id === payload.id) {
+          dirtyNoteRef.current = null;
+        }
         setSyncState('synced');
-      } catch {
+      } catch (err) {
+        console.error('Quick note cloud sync failed:', err);
         setSyncState('error');
-        setErrorMsg('Saved on this device, but cloud sync ran into a temporary issue.');
+        setErrorMsg(
+          formatCloudSyncError(err, 'Saved on this device, but cloud sync ran into a temporary issue.')
+        );
       }
     },
     [user]
   );
 
-  // Track auth state seamlessly
+  // Track auth state seamlessly without discarding active guest drafts
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
+      const prevUid = prevUidRef.current;
+      const nextUid = nextUser?.uid ?? null;
+
+      setUser(nextUser);
+      setAuthReady(true);
+
+      if (prevUid === nextUid) {
+        return;
+      }
+      prevUidRef.current = nextUid;
+
       if (saveTimerRef.current) {
         window.clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
       cloudIdsRef.current = new Set();
-      dirtyNoteRef.current = null;
       migratedGuestRef.current = false;
+      setErrorMsg(null);
 
-      setUser(nextUser);
-      setAuthReady(true);
+      // If transitioning from guest -> signed-in and the user already typed a draft, preserve it
+      const hadGuestDraft =
+        prevUid === null &&
+        nextUser !== null &&
+        Boolean(draftTitleRef.current.trim() || draftBodyRef.current.trim());
 
       const localForUser = loadLocalQuickNotes(nextUser);
-      setNotes(localForUser);
-      if (localForUser.length > 0) {
-        setActiveId(localForUser[0].id);
-        setDraftTitle(localForUser[0].title);
-        setDraftBody(localForUser[0].body);
+      if (hadGuestDraft) {
+        const currentGuestNote: QuickNoteItem = {
+          id: activeIdRef.current,
+          title: draftTitleRef.current,
+          body: draftBodyRef.current,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          synced: false,
+        };
+        dirtyNoteRef.current = {
+          id: currentGuestNote.id,
+          title: currentGuestNote.title,
+          body: currentGuestNote.body,
+        };
+        const combined = [
+          currentGuestNote,
+          ...localForUser.filter((n) => n.id !== currentGuestNote.id),
+        ];
+        setNotes(combined);
+        saveLocalQuickNotes(nextUser, combined);
       } else {
-        setActiveId(createQuickNoteId());
-        setDraftTitle('');
-        setDraftBody('');
+        dirtyNoteRef.current = null;
+        setNotes(localForUser);
+        if (localForUser.length > 0) {
+          setActiveId(localForUser[0].id);
+          setDraftTitle(localForUser[0].title);
+          setDraftBody(localForUser[0].body);
+        } else {
+          setActiveId(createQuickNoteId());
+          setDraftTitle('');
+          setDraftBody('');
+        }
       }
-      setErrorMsg(null);
-      setSyncState(nextUser ? 'saving' : 'local');
+
+      if (!nextUser) {
+        setSyncState('local');
+      } else if (!nextUser.emailVerified) {
+        setSyncState('error');
+        setErrorMsg('Please verify your Google account email to sync notes to the cloud.');
+      } else {
+        setSyncState('saving');
+      }
     });
     return () => unsub();
   }, []);
@@ -157,36 +245,77 @@ export function QuickNotesPage({
       return;
     }
 
+    if (!user.emailVerified) {
+      setSyncState('error');
+      setErrorMsg('Please verify your Google account email to sync notes to the cloud.');
+      return;
+    }
+
     setSyncState('saving');
     const unsub = subscribeUserQuickNotes(
       user.uid,
-      (cloudNotes) => {
-        const nextCloudIds = new Set(cloudNotes.map((n) => n.id));
-        cloudIdsRef.current = nextCloudIds;
+      (cloudNotes, confirmedIds) => {
+        for (const id of confirmedIds) {
+          cloudIdsRef.current.add(id);
+        }
+
+        const cloudNoteIds = new Set(cloudNotes.map((n) => n.id));
 
         // One-time seamless migration of guest scratchpad notes written right before sign-in
         if (!migratedGuestRef.current) {
           migratedGuestRef.current = true;
           const guestNotes = loadLocalQuickNotes(null);
-          const toMigrate = guestNotes.filter(
-            (gn) => (gn.title.trim() || gn.body.trim()) && !nextCloudIds.has(gn.id)
+          const pendingBeforeMigrate = dirtyNoteRef.current;
+          const candidates = [...guestNotes];
+          if (
+            pendingBeforeMigrate &&
+            (pendingBeforeMigrate.title.trim() || pendingBeforeMigrate.body.trim()) &&
+            !candidates.some((gn) => gn.id === pendingBeforeMigrate.id)
+          ) {
+            const nowIso = new Date().toISOString();
+            candidates.unshift({
+              id: pendingBeforeMigrate.id,
+              title: pendingBeforeMigrate.title,
+              body: pendingBeforeMigrate.body,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+              synced: false,
+            });
+          }
+          const toMigrate = candidates.filter(
+            (gn) => (gn.title.trim() || gn.body.trim()) && !cloudNoteIds.has(gn.id)
           );
           if (toMigrate.length > 0) {
             void Promise.all(
-              toMigrate.slice(0, 15).map((gn) =>
-                saveCloudQuickNote({
+              toMigrate.slice(0, 15).map(async (gn) => {
+                await saveCloudQuickNote({
                   id: gn.id,
                   title: gn.title,
                   body: gn.body,
                   isExistingCloudDoc: false,
-                })
-              )
+                });
+                cloudIdsRef.current.add(gn.id);
+              })
             )
               .then(() => {
                 saveLocalQuickNotes(null, []);
+                if (
+                  dirtyNoteRef.current &&
+                  toMigrate.some((gn) => gn.id === dirtyNoteRef.current?.id)
+                ) {
+                  dirtyNoteRef.current = null;
+                }
+                setSyncState('synced');
               })
-              .catch(() => {
-                // Keep local copy safely intact on transient network failure
+              .catch((err) => {
+                console.error('Guest note migration failed:', err);
+                setSyncState('error');
+                setErrorMsg(
+                  formatCloudSyncError(
+                    err,
+                    'Saved on this device, but could not finish syncing your previous draft.'
+                  )
+                );
               });
           }
         }
@@ -221,16 +350,22 @@ export function QuickNotesPage({
 
         if (!pending) {
           setSyncState('synced');
-          if (merged.length > 0 && !draftTitle.trim() && !draftBody.trim() && !merged.some((n) => n.id === activeId)) {
+          if (
+            merged.length > 0 &&
+            !draftTitleRef.current.trim() &&
+            !draftBodyRef.current.trim() &&
+            !merged.some((n) => n.id === activeIdRef.current)
+          ) {
             setActiveId(merged[0].id);
             setDraftTitle(merged[0].title);
             setDraftBody(merged[0].body);
           }
         }
       },
-      () => {
+      (err) => {
+        console.error('Quick notes subscription error:', err);
         setSyncState('error');
-        setErrorMsg('Unable to connect to your cloud notes right now.');
+        setErrorMsg(formatCloudSyncError(err, 'Unable to connect to your cloud notes right now.'));
       }
     );
 
@@ -303,8 +438,15 @@ export function QuickNotesPage({
       return updatedList;
     });
 
-    if (!user || !user.emailVerified) {
+    if (!user) {
       setSyncState('local');
+      dirtyNoteRef.current = null;
+      return;
+    }
+
+    if (!user.emailVerified) {
+      setSyncState('error');
+      setErrorMsg('Please verify your Google account email to sync notes to the cloud.');
       dirtyNoteRef.current = null;
       return;
     }
@@ -317,8 +459,10 @@ export function QuickNotesPage({
       dirtyNoteRef.current = null;
       if (cloudIdsRef.current.has(activeId)) {
         cloudIdsRef.current.delete(activeId);
-        void deleteCloudQuickNote(activeId).catch(() => {
+        void deleteCloudQuickNote(activeId).catch((err) => {
+          console.error('Quick note cloud delete failed:', err);
           setSyncState('error');
+          setErrorMsg(formatCloudSyncError(err, 'Removed on this device, but cloud delete failed.'));
         });
       }
       setSyncState('synced');
@@ -344,11 +488,25 @@ export function QuickNotesPage({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      console.error('Google sign-in failed:', err);
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/unauthorized-domain') {
-        setErrorMsg('Sign-in is not enabled on this web address yet.');
-      } else if (code !== 'auth/popup-closed-by-user') {
-        setErrorMsg('Unable to sign in right now. Please try again.');
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setErrorMsg(
+          `Sign-in is not enabled for ${host} in Firebase Authentication authorized domains yet.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg(
+          'Your browser blocked the sign-in popup. Please allow popups for this site and try again.'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg('Google sign-in is not enabled in Firebase Authentication for this project.');
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg('Network error during sign-in. Please check your connection and try again.');
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setErrorMsg(
+          code ? `Unable to sign in (${code}). Please try again.` : 'Unable to sign in right now. Please try again.'
+        );
       }
     } finally {
       setAuthBusy(false);
@@ -362,6 +520,7 @@ export function QuickNotesPage({
     }
     if (dirtyNoteRef.current) {
       await flushCloudWrite(dirtyNoteRef.current);
+      dirtyNoteRef.current = null;
     }
     setErrorMsg(null);
     await signOut(auth);
@@ -374,7 +533,9 @@ export function QuickNotesPage({
       saveTimerRef.current = null;
     }
     if (dirtyNoteRef.current) {
-      await flushCloudWrite(dirtyNoteRef.current);
+      const pending = dirtyNoteRef.current;
+      dirtyNoteRef.current = null;
+      await flushCloudWrite(pending);
     }
     setActiveId(item.id);
     setDraftTitle(item.title);
@@ -388,7 +549,9 @@ export function QuickNotesPage({
       saveTimerRef.current = null;
     }
     if (dirtyNoteRef.current) {
-      await flushCloudWrite(dirtyNoteRef.current);
+      const pending = dirtyNoteRef.current;
+      dirtyNoteRef.current = null;
+      await flushCloudWrite(pending);
     }
     setActiveId(createQuickNoteId());
     setDraftTitle('');
@@ -425,9 +588,12 @@ export function QuickNotesPage({
       try {
         await deleteCloudQuickNote(id);
         setSyncState('synced');
-      } catch {
+      } catch (err) {
+        console.error('Quick note delete failed:', err);
         setSyncState('error');
-        setErrorMsg('Removed on this device, but could not finish cloud delete.');
+        setErrorMsg(
+          formatCloudSyncError(err, 'Removed on this device, but could not finish cloud delete.')
+        );
       }
     }
   };
@@ -453,9 +619,12 @@ export function QuickNotesPage({
       try {
         await eraseAllCloudQuickNotes(existingCloudIds);
         setSyncState('synced');
-      } catch {
+      } catch (err) {
+        console.error('Erase all quick notes failed:', err);
         setSyncState('error');
-        setErrorMsg('Cleared on this device, but cloud sync could not finish.');
+        setErrorMsg(
+          formatCloudSyncError(err, 'Cleared on this device, but cloud sync could not finish.')
+        );
       }
     }
   };

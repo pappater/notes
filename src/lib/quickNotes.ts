@@ -100,7 +100,7 @@ function timestampToIso(val: unknown): string {
 
 export function subscribeUserQuickNotes(
   uid: string,
-  onNotes: (notes: QuickNoteItem[]) => void,
+  onNotes: (notes: QuickNoteItem[], confirmedIds: Set<string>) => void,
   onError: (err: Error) => void
 ): () => void {
   const q = query(collection(db, 'quickNotes'), where('ownerId', '==', uid), limit(100));
@@ -108,22 +108,27 @@ export function subscribeUserQuickNotes(
     q,
     (snapshot) => {
       const items: QuickNoteItem[] = [];
+      const confirmedIds = new Set<string>();
       snapshot.forEach((docSnap) => {
         const d = docSnap.data();
         const id = normalizeNoteId(d.id || docSnap.id);
         const title = typeof d.title === 'string' ? d.title.slice(0, QUICK_NOTE_TITLE_MAX) : '';
         const body = typeof d.body === 'string' ? d.body.slice(0, QUICK_NOTE_BODY_MAX) : '';
+        const isPending = docSnap.metadata.hasPendingWrites;
+        if (!isPending) {
+          confirmedIds.add(id);
+        }
         items.push({
           id,
           title,
           body,
           createdAt: timestampToIso(d.createdAt),
           updatedAt: timestampToIso(d.updatedAt),
-          synced: true,
+          synced: !isPending,
         });
       });
       items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      onNotes(items);
+      onNotes(items, confirmedIds);
     },
     (error) => {
       try {
@@ -135,51 +140,65 @@ export function subscribeUserQuickNotes(
   );
 }
 
-export async function saveCloudQuickNote(params: {
+const writeQueuesByNoteId = new Map<string, Promise<void>>();
+
+export function saveCloudQuickNote(params: {
   id: string;
   title: string;
   body: string;
   isExistingCloudDoc: boolean;
 }): Promise<void> {
-  const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
-
   const safeId = normalizeNoteId(params.id);
-  const safeTitle = params.title.slice(0, QUICK_NOTE_TITLE_MAX);
-  const safeBody = params.body.slice(0, QUICK_NOTE_BODY_MAX);
-  const userKey = deriveUserKey(user);
-  const docPath = `quickNotes/${safeId}`;
-  const ref = doc(db, 'quickNotes', safeId);
+  const previous = writeQueuesByNoteId.get(safeId) ?? Promise.resolve();
 
-  if (params.isExistingCloudDoc) {
-    try {
-      await updateDoc(ref, {
-        title: safeTitle,
-        body: safeBody,
-        updatedAt: serverTimestamp(),
-      });
-      return;
-    } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      if (code !== 'not-found') {
-        handleFirestoreError(err, OperationType.UPDATE, docPath);
+  const next = previous
+    .catch(() => {
+      // Allow subsequent saves even if an earlier queued save failed
+    })
+    .then(async () => {
+      const user = auth.currentUser;
+      if (!user || !user.emailVerified) return;
+
+      const safeTitle = params.title.slice(0, QUICK_NOTE_TITLE_MAX);
+      const safeBody = params.body.slice(0, QUICK_NOTE_BODY_MAX);
+      const userKey = deriveUserKey(user);
+      const docPath = `quickNotes/${safeId}`;
+      const ref = doc(db, 'quickNotes', safeId);
+
+      if (params.isExistingCloudDoc) {
+        try {
+          await updateDoc(ref, {
+            title: safeTitle,
+            body: safeBody,
+            updatedAt: serverTimestamp(),
+          });
+          return;
+        } catch (err) {
+          const code = (err as { code?: string })?.code || '';
+          // Firestore security rules return permission-denied when existing() is null on non-existent docs
+          if (code !== 'not-found' && code !== 'permission-denied') {
+            handleFirestoreError(err, OperationType.UPDATE, docPath);
+          }
+        }
       }
-    }
-  }
 
-  try {
-    await setDoc(ref, {
-      id: safeId,
-      ownerId: user.uid,
-      userKey,
-      title: safeTitle,
-      body: safeBody,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      try {
+        await setDoc(ref, {
+          id: safeId,
+          ownerId: user.uid,
+          userKey,
+          title: safeTitle,
+          body: safeBody,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, docPath);
+      }
     });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, docPath);
-  }
+
+  writeQueuesByNoteId.set(safeId, next);
+  return next;
 }
 
 export async function deleteCloudQuickNote(id: string): Promise<void> {

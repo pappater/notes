@@ -144,11 +144,25 @@ export function UrlShortenerPage({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      console.error('Google sign-in failed:', err);
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/unauthorized-domain') {
-        setErrorMsg('Sign-in is not enabled on this web address yet.');
-      } else if (code !== 'auth/popup-closed-by-user') {
-        setErrorMsg('Unable to sign in right now. Please try again.');
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setErrorMsg(
+          `Sign-in is not enabled for ${host} in Firebase Authentication authorized domains yet.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg(
+          'Your browser blocked the sign-in popup. Please allow popups for this site and try again.'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg('Google sign-in is not enabled in Firebase Authentication for this project.');
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg('Network error during sign-in. Please check your connection and try again.');
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setErrorMsg(
+          code ? `Unable to sign in (${code}). Please try again.` : 'Unable to sign in right now. Please try again.'
+        );
       }
     } finally {
       setAuthBusy(false);
