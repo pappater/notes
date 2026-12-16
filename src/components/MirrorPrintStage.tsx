@@ -319,12 +319,20 @@ export function MirrorPrintStage({
       img.onload = () => {
         if (cancelled) return;
         setResolvedUrl(url);
-        try {
-          platesRef.current = decomposeArtwork(img);
-          setFallbackImageOnly(false);
-          setImageReady(true);
-        } catch {
-          setFallbackImageOnly(true);
+        const runDecompose = () => {
+          if (cancelled) return;
+          try {
+            platesRef.current = decomposeArtwork(img);
+            setFallbackImageOnly(false);
+            setImageReady(true);
+          } catch {
+            setFallbackImageOnly(true);
+          }
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(runDecompose, { timeout: 250 });
+        } else {
+          window.setTimeout(runDecompose, 16);
         }
       };
       img.onerror = () => {
@@ -362,13 +370,20 @@ export function MirrorPrintStage({
       phase: Math.random() * Math.PI * 2,
     }));
 
+    let lastCssW = 0;
+    let lastCssH = 0;
     const resize = () => {
       const rect = stage.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      if (Math.abs(rect.width - lastCssW) < 1 && Math.abs(rect.height - lastCssH) < 1) return;
+      lastCssW = rect.width;
+      lastCssH = rect.height;
+
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = Math.max(300, rect.width);
       height = Math.max(340, rect.height);
-      const nextW = Math.floor(width * dpr);
-      const nextH = Math.floor(height * dpr);
+      const nextW = Math.min(1800, Math.round(width * dpr));
+      const nextH = Math.min(1600, Math.round(height * dpr));
       if (canvas.width !== nextW) canvas.width = nextW;
       if (canvas.height !== nextH) canvas.height = nextH;
     };
@@ -384,6 +399,7 @@ export function MirrorPrintStage({
     let rafId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
+    let isVisible = true;
 
     const tick = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -600,15 +616,51 @@ export function MirrorPrintStage({
       }
 
       ctx.restore();
-      rafId = requestAnimationFrame(tick);
+      rafId = 0;
+      if (isVisible && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
-    rafId = requestAnimationFrame(tick);
+    const startLoop = () => {
+      if (!rafId && isVisible && !document.hidden) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        if (isVisible) {
+          startLoop();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(stage);
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && isVisible) {
+        startLoop();
+      } else if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    startLoop();
 
     return () => {
       cancelAnimationFrame(rafId);
       cancelAnimationFrame(resizeRafId);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [reducedMotion, imageReady, sharedMotionRef]);
 
@@ -668,7 +720,7 @@ export function MirrorPrintStage({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onPointerDown={handlePointerDown}
-      className={`relative w-full h-full min-h-[440px] lg:min-h-[580px] bg-transparent overflow-hidden select-none cursor-crosshair ${className}`}
+      className={`relative w-full h-[420px] sm:h-[480px] lg:h-[580px] bg-transparent overflow-hidden select-none cursor-crosshair ${className}`}
     >
       {fallbackImageOnly ? (
         <div className="relative z-10 w-full h-full flex items-center justify-center p-2 bg-transparent">
@@ -683,7 +735,7 @@ export function MirrorPrintStage({
         <canvas
           ref={canvasRef}
           aria-label="Animated hand-drawn risograph illustration with synchronized gaze-tracking and blinking eyes"
-          className="relative z-10 w-full h-full block"
+          className="absolute inset-0 z-10 w-full h-full block"
         />
       )}
     </div>

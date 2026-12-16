@@ -1,23 +1,23 @@
-# Security Specification — IN TRANSIT URL Shortener
+# Security Specification — IN TRANSIT Short Links & Quick Notes
 
 ## 1. Data Invariants
-1. **Identity Integrity**: Every `ShortLink` document in `/shortlinks/{code}` must set `ownerId == request.auth.uid`, and `ownerId` is strictly immutable after creation.
-2. **Verified Creators**: Write operations (`create`, `update`, `delete`) and personal `list` queries require `request.auth != null && request.auth.token.email_verified == true`.
-3. **Public Single-Link Resolution**: Unauthenticated visitors may perform single-document `get` on `/shortlinks/{code}` solely when `code` matches `^[a-zA-Z0-9_-]{3,24}$`, allowing public X.com link redirects without exposing collection-wide scraping (`allow list` requires ownership).
-4. **URL Protocol Guard**: `targetUrl` must match `^https?://[^\s/$.?#].[^\s]*$` (`8 <= size <= 2048`) to block `javascript:` or `data:` open-redirect XSS payloads.
-5. **Slug Consistency & No Hijacking**: On `create`, `incoming().code == code` must match the path parameter `{code}` and `resource` must not already exist; on `update`, `code`, `ownerId`, and `createdAt` remain immutable while only `['targetUrl', 'title', 'note', 'updatedAt']` may change.
-6. **Temporal Integrity**: `createdAt` and `updatedAt` must equal `request.time`.
+1. **Identity Integrity**: Every `ShortLink` in `/shortlinks/{code}` and every `QuickNote` in `/quickNotes/{noteId}` must set `ownerId == request.auth.uid`, and `ownerId` is strictly immutable after creation.
+2. **Verified Creators**: Write operations (`create`, `update`, `delete`) and owner `list` queries require `request.auth != null && request.auth.token.email_verified == true`.
+3. **Private Quick Notes Isolation**: Both `get` and `list` on `/quickNotes/{noteId}` require `isVerifiedUser() && resource.data.ownerId == request.auth.uid` so no user can ever read another user's private notes.
+4. **Public Single-Link Resolution**: Unauthenticated visitors may perform single-document `get` on `/shortlinks/{code}` solely when `code` matches `^[a-zA-Z0-9_-]{3,24}$`, without exposing collection-wide `list` scraping.
+5. **URL & Input Bounds**: `targetUrl` matches `^https?://[^\s/$.?#].[^\s]*$` (`8 <= size <= 2048`); QuickNote `id` matches `^[a-zA-Z0-9_-]{3,64}$`, `title <= 140`, `body <= 8000`.
+6. **Immutable Metadata & Temporal Integrity**: `createdAt` and `updatedAt` must equal `request.time`. On `QuickNote` update, only `['title', 'body', 'updatedAt']` may change while `id`, `ownerId`, `userKey`, and `createdAt` remain immutable.
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
-1. **Shadow Field Injection**: Create payload containing extra field `isVerified: true` -> rejected by `hasOnly(...)`.
-2. **Identity Spoofing**: Create payload with `ownerId: "victim-uid"` != `request.auth.uid` -> rejected.
-3. **Unverified Email Write**: Auth token with `email_verified: false` -> rejected by `isVerifiedUser()`.
-4. **XSS Protocol Injection**: `targetUrl: "javascript:alert(1)"` -> rejected by `matches('^https?://...')`.
-5. **Oversized URL Exhaustion**: `targetUrl` > 2048 chars -> rejected by `size() <= 2048`.
-6. **Junk Document ID Poisoning**: Document path `/shortlinks/bad$slug!!` or 500-char ID -> rejected by `isValidShortCode(code)`.
-7. **Slug Path Mismatch**: Path `/shortlinks/abcd` with body `{ code: "efgh" }` -> rejected by `incoming().code == code`.
-8. **Fake Backdated Timestamp**: `createdAt` supplied as client Date instead of `request.time` -> rejected.
-9. **Owner Transfer on Update**: Update changing `ownerId` -> rejected by `incoming().ownerId == existing().ownerId` and `affectedKeys().hasOnly(...)`.
-10. **Slug Hijack by Non-Owner**: Non-owner attempting update or delete on existing `/shortlinks/abcd` -> rejected.
-11. **Collection Scraping Query**: Unauthenticated or non-owner `list` query without `ownerId == request.auth.uid` -> rejected by `allow list`.
-12. **Unmatched Collection Access**: Any read/write outside `/shortlinks/{code}` -> rejected by default-deny catch-all.
+1. **Shadow Field Injection**: Create payload containing extra field `isAdmin: true` -> rejected by `hasOnly(...)`.
+2. **Identity Spoofing**: Create `QuickNote` or `ShortLink` with `ownerId: "victim-uid"` != `request.auth.uid` -> rejected.
+3. **Cross-User Note Read**: Authenticated non-owner `get` or `list` on another user's `/quickNotes/{noteId}` -> rejected.
+4. **Unverified Email Write**: Auth token with `email_verified: false` -> rejected by `isVerifiedUser()`.
+5. **XSS Protocol Injection**: ShortLink `targetUrl: "javascript:alert(1)"` -> rejected by `matches('^https?://...')`.
+6. **Oversized Note Body Exhaustion**: QuickNote `body` > 8000 chars -> rejected by `size() <= 8000`.
+7. **Junk Document ID Poisoning**: Path `/quickNotes/bad$id!!` or > 64 chars -> rejected by `isValidQuickNoteId(noteId)`.
+8. **ID Path Mismatch**: Path `/quickNotes/note_a` with `{ id: "note_b" }` -> rejected by `incoming().id == noteId`.
+9. **Fake Backdated Timestamp**: `createdAt` supplied as client Date instead of `request.time` -> rejected.
+10. **Owner Transfer on Update**: Update changing `ownerId` or `userKey` -> rejected by `affectedKeys().hasOnly(...)` and immutability checks.
+11. **Collection Scraping Query**: Unauthenticated or non-owner `list` query on `/shortlinks` or `/quickNotes` -> rejected by `allow list`.
+12. **Unmatched Collection Access**: Any read/write outside `/shortlinks/{code}` and `/quickNotes/{noteId}` -> rejected by default-deny catch-all.

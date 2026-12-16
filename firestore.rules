@@ -52,6 +52,37 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidQuickNoteId(noteId) {
+      return noteId is string
+        && noteId.size() >= 3
+        && noteId.size() <= 64
+        && noteId.matches('^[a-zA-Z0-9_-]{3,64}$');
+    }
+
+    function isValidUserKey(userKey) {
+      return userKey is string
+        && userKey.size() >= 1
+        && userKey.size() <= 128
+        && userKey.matches('^[a-zA-Z0-9_.-]{1,128}$');
+    }
+
+    function isValidQuickNote(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'userKey', 'title', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'userKey', 'title', 'body', 'createdAt', 'updatedAt'])
+        && isValidQuickNoteId(data.id)
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && isValidUserKey(data.userKey)
+        && data.title is string
+        && data.title.size() <= 140
+        && data.body is string
+        && data.body.size() <= 8000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /shortlinks/{code} {
       // Any visitor clicking a shared short URL can resolve a single valid slug.
       allow get: if isValidShortCode(code);
@@ -80,6 +111,39 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidShortCode(code)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /quickNotes/{noteId} {
+      // Only the verified owner can read a private quick note.
+      allow get: if isVerifiedUser()
+        && isValidQuickNoteId(noteId)
+        && existing().ownerId == request.auth.uid;
+
+      // Owner-scoped queries only.
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidQuickNoteId(noteId)
+        && isValidQuickNote(incoming())
+        && incoming().id == noteId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidQuickNoteId(noteId)
+        && existing().ownerId == request.auth.uid
+        && isValidQuickNote(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().userKey == existing().userKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidQuickNoteId(noteId)
         && existing().ownerId == request.auth.uid;
     }
   }

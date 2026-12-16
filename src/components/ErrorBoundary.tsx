@@ -33,13 +33,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="min-h-dvh w-full bg-[#FFFFFF] text-[#0A0C08] flex items-center justify-center p-6">
           <div className="max-w-lg w-full border-2 border-[#0A0C08] p-6 sm:p-8 space-y-5 bg-[#FFFFFF]">
             <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
-              Service Interrupted
+              Temporary Issue
             </p>
             <h2 className="font-display italic font-black text-3xl text-[#0A0C08]">
-              Something went wrong while talking to the database.
+              Something went wrong while loading this page.
             </h2>
-            <p className="font-mono-code text-xs text-[#0A0C08]/75 break-words leading-relaxed">
-              {this.state.message}
+            <p className="font-sans-ui text-sm text-[#0A0C08]/75 leading-relaxed">
+              {this.state.message.trim().startsWith('{')
+                ? 'Please try again in a moment.'
+                : this.state.message}
             </p>
             <button
               type="button"

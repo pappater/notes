@@ -86,8 +86,25 @@ const MARKDOWN_COMPONENTS: Components = {
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
+          onError={(e) => {
+            const target = e.currentTarget;
+            if (target.dataset.fallbackApplied) return;
+            target.dataset.fallbackApplied = '1';
+            target.style.display = 'none';
+            const next = target.nextElementSibling as HTMLElement | null;
+            if (next && next.dataset.missingHint) {
+              next.style.display = 'block';
+            }
+          }}
           className="w-full h-auto border-2 border-[#0A0C08] bg-[#F7F3EB] block"
         />
+        <span
+          data-missing-hint="1"
+          style={{ display: 'none' }}
+          className="border-2 border-dashed border-[#0A0C08]/30 bg-[#F7F3EB] px-4 py-6 font-mono-code text-xs text-[#0A0C08]/60"
+        >
+          Archival photograph preserved in original offline vault{alt ? ` · ${alt}` : ''}
+        </span>
         {alt && (
           <span className="block mt-2 font-mono-code text-[11px] font-bold text-[#0A0C08]/65">
             {alt}

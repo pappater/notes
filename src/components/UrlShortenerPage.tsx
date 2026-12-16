@@ -46,8 +46,8 @@ interface UrlShortenerPageProps {
 
 function formatShortenerError(err: unknown, fallback: string): string {
   const msg = err instanceof Error ? err.message : String(err || '');
-  if (msg.includes('Missing or insufficient permissions')) {
-    return 'Firestore permission denied on project "linkmanbase". Open Firebase Console → linkmanbase → Firestore Database → Rules, paste the contents of firestore.rules, and click Publish.';
+  if (msg.includes('Missing or insufficient permissions') || msg.trim().startsWith('{')) {
+    return 'Unable to save right now. Please sign in again and try once more.';
   }
   return msg || fallback;
 }
@@ -146,11 +146,9 @@ export function UrlShortenerPage({
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/unauthorized-domain') {
-        setErrorMsg(
-          `Add "${window.location.hostname}" under Firebase Authentication → Settings → Authorized domains to sign in from this domain.`
-        );
+        setErrorMsg('Sign-in is not enabled on this web address yet.');
       } else if (code !== 'auth/popup-closed-by-user') {
-        setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in right now.');
+        setErrorMsg('Unable to sign in right now. Please try again.');
       }
     } finally {
       setAuthBusy(false);

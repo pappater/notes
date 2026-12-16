@@ -1,22 +1,31 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import firebaseAppletConfig from '../../firebase-applet-config.json';
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyB7rtNvBSy1ZD0k-KHOdozbomi-SCHk1Rc',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'linkmanbase.firebaseapp.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'linkmanbase',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'linkmanbase.firebasestorage.app',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '484418938816',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:484418938816:web:3ef31a0014178a78868a25',
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-EJ2F768X2G',
-};
+const hasCustomEnv = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID
+);
+
+const firebaseConfig = hasCustomEnv
+  ? {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: import.meta.env.VITE_FIREBASE_APP_ID,
+      measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+    }
+  : firebaseAppletConfig;
 
 const app = initializeApp(firebaseConfig);
-const customDbId = import.meta.env.VITE_FIREBASE_DATABASE_ID;
+const databaseId = hasCustomEnv
+  ? import.meta.env.VITE_FIREBASE_DATABASE_ID
+  : firebaseAppletConfig.firestoreDatabaseId;
 
 export const db =
-  customDbId && customDbId !== '(default)' ? getFirestore(app, customDbId) : getFirestore(app);
+  databaseId && databaseId !== '(default)' ? getFirestore(app, databaseId) : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

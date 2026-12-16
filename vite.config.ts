@@ -146,6 +146,37 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('/firebase/') || id.includes('@firebase/')) return 'vendor-firebase';
+            if (
+              id.includes('react-markdown') ||
+              id.includes('remark-') ||
+              id.includes('unified') ||
+              id.includes('micromark') ||
+              id.includes('mdast') ||
+              id.includes('hast')
+            ) {
+              return 'vendor-markdown';
+            }
+            if (
+              id.includes('/motion/') ||
+              id.includes('framer-motion') ||
+              id.includes('/gsap/') ||
+              id.includes('/lenis/')
+            ) {
+              return 'vendor-motion';
+            }
+            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('scheduler')) {
+              return 'vendor-react';
+            }
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -2,13 +2,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { AnimatePresence } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArchiveLedger } from './components/ArchiveLedger.tsx';
-import { DispatchDetailPage } from './components/DispatchDetailPage.tsx';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LandingPage } from './components/LandingPage.tsx';
-import { QuickNotesPage } from './components/QuickNotesPage.tsx';
-import { UrlShortenerPage } from './components/UrlShortenerPage.tsx';
 import { getStaticBundledPosts } from './lib/markdownPosts.ts';
 import { RESERVED_CODES, getAppBaseDir } from './lib/shortCode.ts';
 import {
@@ -17,6 +13,19 @@ import {
   resolveExternalShortLink,
 } from './lib/urlShortener.ts';
 import type { ArchiveFilter, BlogPost } from './types/blog.ts';
+
+const ArchiveLedger = lazy(() =>
+  import('./components/ArchiveLedger.tsx').then((m) => ({ default: m.ArchiveLedger }))
+);
+const DispatchDetailPage = lazy(() =>
+  import('./components/DispatchDetailPage.tsx').then((m) => ({ default: m.DispatchDetailPage }))
+);
+const QuickNotesPage = lazy(() =>
+  import('./components/QuickNotesPage.tsx').then((m) => ({ default: m.QuickNotesPage }))
+);
+const UrlShortenerPage = lazy(() =>
+  import('./components/UrlShortenerPage.tsx').then((m) => ({ default: m.UrlShortenerPage }))
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -74,7 +83,7 @@ function readRouteFromUrl(posts: BlogPost[]): RouteState {
 }
 
 export default function App() {
-  const posts = useMemo(() => getStaticBundledPosts().posts, []);
+  const [posts] = useState<BlogPost[]>(() => getStaticBundledPosts().posts);
   const knownShortCodes = useMemo(() => new Set(posts.map((p) => p.shortCode)), [posts]);
 
   const initialRoute = useMemo(() => readRouteFromUrl(posts), [posts]);
@@ -275,124 +284,132 @@ export default function App() {
       <div className="min-h-dvh w-full relative bg-[#FFFFFF] text-[#0A0C08] selection:bg-[#F21B0D] selection:text-[#FFFFFF]">
         {/* Main View Router */}
         <main className="relative z-10">
-          <AnimatePresence mode="wait">
-            {externalCode ? (
-              <div
-                key={`redirect-${externalCode}`}
-                className="min-h-dvh w-full bg-[#FFFFFF] text-[#0A0C08] flex items-center justify-center p-6"
-              >
-                <div className="max-w-lg w-full border-2 border-[#0A0C08] p-6 sm:p-10 space-y-5 bg-[#FFFFFF]">
-                  <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
-                    Short Link Redirect · /{externalCode}
-                  </p>
-
-                  {externalState.status === 'loading' && (
-                    <>
-                      <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
-                        Resolving destination link...
-                      </h1>
-                      <p className="font-mono-code text-xs text-[#0A0C08]/70">
-                        You will be forwarded automatically.
-                      </p>
-                    </>
-                  )}
-
-                  {externalState.status === 'found' && externalState.link && (
-                    <>
-                      <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
-                        {externalState.link.title || 'Opening destination website...'}
-                      </h1>
-                      <p className="font-mono-code text-xs text-[#0A0C08]/75 break-all">
-                        {externalState.link.targetUrl}
-                      </p>
-                      <a
-                        href={externalState.link.targetUrl}
-                        rel="noopener noreferrer"
-                        className="inline-block px-5 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors"
-                      >
-                        Continue to Website
-                      </a>
-                    </>
-                  )}
-
-                  {(externalState.status === 'not-found' || externalState.status === 'error') && (
-                    <>
-                      <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
-                        {externalState.status === 'error'
-                          ? 'Unable to open this short link.'
-                          : 'Short link not found.'}
-                      </h1>
-                      <p className="font-sans-ui text-sm text-[#0A0C08]/75">
-                        {externalState.errorMessage ||
-                          'No essay or saved destination matches this short code.'}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => handleNavigateView('home')}
-                          className="px-4 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer"
-                        >
-                          Return to Home
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleNavigateView('shortener')}
-                          className="px-4 py-2.5 border-2 border-[#0A0C08] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-                        >
-                          Open URL Shortener
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
+          <Suspense
+            fallback={
+              <div className="min-h-dvh w-full bg-[#FFFFFF] text-[#0A0C08] flex items-center justify-center font-mono-code text-xs uppercase font-bold">
+                Loading page...
               </div>
-            ) : openedPost ? (
-              <DispatchDetailPage
-                key={`detail-${openedPost.id}`}
-                post={openedPost}
-                allPosts={posts}
-                backLabel={activeView === 'archive' ? 'Back to Index' : 'Back to Home'}
-                onBack={handleCloseDetail}
-                onOpenArchive={() => handleNavigateView('archive', 'All')}
-                onOpenShortener={() => handleNavigateView('shortener')}
-                onOpenQuickNotes={() => handleNavigateView('notes')}
-                onSelectPost={handleOpenPost}
-              />
-            ) : activeView === 'notes' ? (
-              <QuickNotesPage
-                key="quick-notes"
-                totalEssays={posts.length}
-                onBackToHome={() => handleNavigateView('home')}
-                onOpenArchive={() => handleNavigateView('archive', 'All')}
-              />
-            ) : activeView === 'shortener' ? (
-              <UrlShortenerPage
-                key="url-shortener"
-                totalEssays={posts.length}
-                knownPostCodes={knownShortCodes}
-                onBackToHome={() => handleNavigateView('home')}
-                onOpenArchive={() => handleNavigateView('archive', 'All')}
-              />
-            ) : activeView === 'archive' ? (
-              <ArchiveLedger
-                key="archive-ledger"
-                posts={posts}
-                initialShelf={archiveShelf}
-                onOpenPost={handleOpenPost}
-                onBackToStory={() => handleNavigateView('home')}
-              />
-            ) : (
-              <LandingPage
-                key="landing-page"
-                posts={posts}
-                onOpenPost={handleOpenPost}
-                onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
-                onOpenShortener={() => handleNavigateView('shortener')}
-                onOpenQuickNotes={() => handleNavigateView('notes')}
-                onScrollToSection={scrollToSection}
-              />
-            )}
-          </AnimatePresence>
+            }
+          >
+            <AnimatePresence mode="wait">
+              {externalCode ? (
+                <div
+                  key={`redirect-${externalCode}`}
+                  className="min-h-dvh w-full bg-[#FFFFFF] text-[#0A0C08] flex items-center justify-center p-6"
+                >
+                  <div className="max-w-lg w-full border-2 border-[#0A0C08] p-6 sm:p-10 space-y-5 bg-[#FFFFFF]">
+                    <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
+                      Short Link Redirect · /{externalCode}
+                    </p>
+
+                    {externalState.status === 'loading' && (
+                      <>
+                        <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                          Resolving destination link...
+                        </h1>
+                        <p className="font-mono-code text-xs text-[#0A0C08]/70">
+                          You will be forwarded automatically.
+                        </p>
+                      </>
+                    )}
+
+                    {externalState.status === 'found' && externalState.link && (
+                      <>
+                        <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                          {externalState.link.title || 'Opening destination website...'}
+                        </h1>
+                        <p className="font-mono-code text-xs text-[#0A0C08]/75 break-all">
+                          {externalState.link.targetUrl}
+                        </p>
+                        <a
+                          href={externalState.link.targetUrl}
+                          rel="noopener noreferrer"
+                          className="inline-block px-5 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors"
+                        >
+                          Continue to Website
+                        </a>
+                      </>
+                    )}
+
+                    {(externalState.status === 'not-found' || externalState.status === 'error') && (
+                      <>
+                        <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                          {externalState.status === 'error'
+                            ? 'Unable to open this short link.'
+                            : 'Short link not found.'}
+                        </h1>
+                        <p className="font-sans-ui text-sm text-[#0A0C08]/75">
+                          {externalState.errorMessage ||
+                            'No essay or saved destination matches this short code.'}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleNavigateView('home')}
+                            className="px-4 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer"
+                          >
+                            Return to Home
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleNavigateView('shortener')}
+                            className="px-4 py-2.5 border-2 border-[#0A0C08] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                          >
+                            Open URL Shortener
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ) : openedPost ? (
+                <DispatchDetailPage
+                  key={`detail-${openedPost.id}`}
+                  post={openedPost}
+                  allPosts={posts}
+                  backLabel={activeView === 'archive' ? 'Back to Index' : 'Back to Home'}
+                  onBack={handleCloseDetail}
+                  onOpenArchive={() => handleNavigateView('archive', 'All')}
+                  onOpenShortener={() => handleNavigateView('shortener')}
+                  onOpenQuickNotes={() => handleNavigateView('notes')}
+                  onSelectPost={handleOpenPost}
+                />
+              ) : activeView === 'notes' ? (
+                <QuickNotesPage
+                  key="quick-notes"
+                  totalEssays={posts.length}
+                  onBackToHome={() => handleNavigateView('home')}
+                  onOpenArchive={() => handleNavigateView('archive', 'All')}
+                />
+              ) : activeView === 'shortener' ? (
+                <UrlShortenerPage
+                  key="url-shortener"
+                  totalEssays={posts.length}
+                  knownPostCodes={knownShortCodes}
+                  onBackToHome={() => handleNavigateView('home')}
+                  onOpenArchive={() => handleNavigateView('archive', 'All')}
+                />
+              ) : activeView === 'archive' ? (
+                <ArchiveLedger
+                  key="archive-ledger"
+                  posts={posts}
+                  initialShelf={archiveShelf}
+                  onOpenPost={handleOpenPost}
+                  onBackToStory={() => handleNavigateView('home')}
+                />
+              ) : (
+                <LandingPage
+                  key="landing-page"
+                  posts={posts}
+                  onOpenPost={handleOpenPost}
+                  onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
+                  onOpenShortener={() => handleNavigateView('shortener')}
+                  onOpenQuickNotes={() => handleNavigateView('notes')}
+                  onScrollToSection={scrollToSection}
+                />
+              )}
+            </AnimatePresence>
+          </Suspense>
         </main>
       </div>
     </ErrorBoundary>

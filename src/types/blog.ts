@@ -66,23 +66,3 @@ export interface BlogPost {
   englishContent?: string;
   flowPack?: FlowProductionPack;
 }
-
-export interface ArchiveSyncMeta {
-  owner: string;
-  repo: string;
-  branch: string;
-  postsPath: string;
-  repoUrl: string;
-  postsTreeUrl: string;
-  totalCount: number;
-  syncedAt: string;
-  cacheHit: boolean;
-  staleFallback: boolean;
-  newOrUpdatedCount: number;
-  rateLimitRemaining?: number | null;
-}
-
-export interface PostsApiResponse {
-  posts: BlogPost[];
-  meta: ArchiveSyncMeta;
-}

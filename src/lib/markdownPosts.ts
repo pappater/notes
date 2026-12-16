@@ -1,6 +1,5 @@
 import type {
   ArchiveFilter,
-  ArchiveSyncMeta,
   BlogPost,
   EssayHeading,
   EssayShelf,
@@ -467,8 +466,7 @@ function sortPosts(posts: BlogPost[]): BlogPost[] {
   });
 }
 
-export function getStaticBundledPosts(): { posts: BlogPost[]; meta: ArchiveSyncMeta } {
-  const repoLoc = detectRepoLocation();
+export function getStaticBundledPosts(): { posts: BlogPost[] } {
   const postsList: BlogPost[] = [];
 
   for (const [modulePath, rawContent] of Object.entries(BUNDLED_MARKDOWN_MODULES)) {
@@ -481,24 +479,7 @@ export function getStaticBundledPosts(): { posts: BlogPost[]; meta: ArchiveSyncM
     post.shortCode = codeById.get(post.id) || post.shortCode;
   }
 
-  const posts = sortPosts(postsList);
-
   return {
-    posts,
-    meta: {
-      owner: repoLoc.owner,
-      repo: repoLoc.repo,
-      branch: repoLoc.branch,
-      postsPath: POSTS_PATH,
-      repoUrl: repoLoc.isGitHubPages ? `https://github.com/${repoLoc.owner}/${repoLoc.repo}` : '',
-      postsTreeUrl: repoLoc.isGitHubPages
-        ? `https://github.com/${repoLoc.owner}/${repoLoc.repo}/tree/${repoLoc.branch}/${POSTS_PATH}`
-        : '',
-      totalCount: posts.length,
-      syncedAt: new Date().toISOString(),
-      cacheHit: true,
-      staleFallback: false,
-      newOrUpdatedCount: 0,
-    },
+    posts: sortPosts(postsList),
   };
 }

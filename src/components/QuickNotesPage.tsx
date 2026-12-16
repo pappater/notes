@@ -1,34 +1,30 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   ArrowLeft,
-  ArrowUpRight,
+  Check,
   Cloud,
   Eraser,
+  FilePlus2,
   LogIn,
   LogOut,
-  Pencil,
-  Plus,
-  RefreshCw,
   Trash2,
   X,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { auth, googleProvider } from '../lib/firebase.ts';
 import { MockPoetExploreStrip } from './MockPoetExploreStrip.tsx';
 import {
   QUICK_NOTE_BODY_MAX,
   QUICK_NOTE_TITLE_MAX,
-  type GistCredentials,
   type QuickNoteItem,
-  type QuickNotesGistDocument,
-  findOrLoadUserGist,
-  loadGistCredentials,
+  createQuickNoteId,
+  deleteCloudQuickNote,
+  eraseAllCloudQuickNotes,
   loadLocalQuickNotes,
-  persistNotesToGist,
-  saveGistCredentials,
+  saveCloudQuickNote,
   saveLocalQuickNotes,
-  verifyGitHubToken,
+  subscribeUserQuickNotes,
 } from '../lib/quickNotes.ts';
 
 interface QuickNotesPageProps {
@@ -60,123 +56,287 @@ export function QuickNotesPage({
   const [authBusy, setAuthBusy] = useState(false);
 
   const [notes, setNotes] = useState<QuickNoteItem[]>(() => loadLocalQuickNotes(auth.currentUser));
-  const [gistCreds, setGistCreds] = useState<GistCredentials | null>(() =>
-    loadGistCredentials(auth.currentUser)
+  const [activeId, setActiveId] = useState<string>(() => {
+    const initial = loadLocalQuickNotes(auth.currentUser);
+    return initial[0]?.id || createQuickNoteId();
+  });
+  const [draftTitle, setDraftTitle] = useState<string>(() => {
+    const initial = loadLocalQuickNotes(auth.currentUser);
+    return initial[0]?.title || '';
+  });
+  const [draftBody, setDraftBody] = useState<string>(() => {
+    const initial = loadLocalQuickNotes(auth.currentUser);
+    return initial[0]?.body || '';
+  });
+
+  const [syncState, setSyncState] = useState<'local' | 'typing' | 'saving' | 'synced' | 'error'>(
+    auth.currentUser ? 'saving' : 'local'
   );
-  const [gistDoc, setGistDoc] = useState<QuickNotesGistDocument | null>(null);
-  const [gistUrl, setGistUrl] = useState<string | null>(null);
-
-  const [syncState, setSyncState] = useState<'local' | 'syncing' | 'synced' | 'error'>('local');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Composer / Rewrite state
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftBody, setDraftBody] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  // Cloud backup setup drawer (shown only when signed in user clicks Connect Backup)
-  const [showGistSetup, setShowGistSetup] = useState(false);
-  const [tokenInput, setTokenInput] = useState('');
-  const [gistIdInput, setGistIdInput] = useState('');
-  const [connectingGist, setConnectingGist] = useState(false);
-
   const [confirmEraseAll, setConfirmEraseAll] = useState(false);
 
-  // Track sign-in state and swap active user notes cleanly
+  // Track which IDs already exist in cloud and guard active typing from snapshot overwrites
+  const cloudIdsRef = useRef<Set<string>>(new Set());
+  const dirtyNoteRef = useRef<{ id: string; title: string; body: string } | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const migratedGuestRef = useRef(false);
+
+  const flushCloudWrite = useCallback(
+    async (payload: { id: string; title: string; body: string }) => {
+      const cleanTitle = payload.title.slice(0, QUICK_NOTE_TITLE_MAX);
+      const cleanBody = payload.body.slice(0, QUICK_NOTE_BODY_MAX);
+
+      if (!user || !user.emailVerified) {
+        setSyncState('local');
+        dirtyNoteRef.current = null;
+        return;
+      }
+
+      if (!cleanTitle.trim() && !cleanBody.trim()) {
+        dirtyNoteRef.current = null;
+        setSyncState('synced');
+        return;
+      }
+
+      setSyncState('saving');
+      setErrorMsg(null);
+      try {
+        const isExisting = cloudIdsRef.current.has(payload.id);
+        await saveCloudQuickNote({
+          id: payload.id,
+          title: cleanTitle,
+          body: cleanBody,
+          isExistingCloudDoc: isExisting,
+        });
+        cloudIdsRef.current.add(payload.id);
+        dirtyNoteRef.current = null;
+        setSyncState('synced');
+      } catch {
+        setSyncState('error');
+        setErrorMsg('Saved on this device, but cloud sync ran into a temporary issue.');
+      }
+    },
+    [user]
+  );
+
+  // Track auth state seamlessly
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      cloudIdsRef.current = new Set();
+      dirtyNoteRef.current = null;
+      migratedGuestRef.current = false;
+
       setUser(nextUser);
       setAuthReady(true);
+
       const localForUser = loadLocalQuickNotes(nextUser);
-      const credsForUser = loadGistCredentials(nextUser);
       setNotes(localForUser);
-      setGistCreds(credsForUser);
-      setGistDoc(null);
-      setGistUrl(
-        credsForUser?.gistId ? `https://gist.github.com/${credsForUser.gistId}` : null
-      );
-      setEditingId(null);
-      setDraftTitle('');
-      setDraftBody('');
+      if (localForUser.length > 0) {
+        setActiveId(localForUser[0].id);
+        setDraftTitle(localForUser[0].title);
+        setDraftBody(localForUser[0].body);
+      } else {
+        setActiveId(createQuickNoteId());
+        setDraftTitle('');
+        setDraftBody('');
+      }
       setErrorMsg(null);
-      setSyncState(nextUser && credsForUser ? 'syncing' : 'local');
+      setSyncState(nextUser ? 'saving' : 'local');
     });
     return () => unsub();
   }, []);
 
-  // Automatically load saved notes when logged in and backup is connected
+  // Automatically subscribe & sync user notes once signed in (zero manual setup)
   useEffect(() => {
-    if (!authReady || !user || !gistCreds) {
+    if (!authReady || !user) {
       setSyncState('local');
       return;
     }
 
-    let cancelled = false;
-    setSyncState('syncing');
+    setSyncState('saving');
+    const unsub = subscribeUserQuickNotes(
+      user.uid,
+      (cloudNotes) => {
+        const nextCloudIds = new Set(cloudNotes.map((n) => n.id));
+        cloudIdsRef.current = nextCloudIds;
+
+        // One-time seamless migration of guest scratchpad notes written right before sign-in
+        if (!migratedGuestRef.current) {
+          migratedGuestRef.current = true;
+          const guestNotes = loadLocalQuickNotes(null);
+          const toMigrate = guestNotes.filter(
+            (gn) => (gn.title.trim() || gn.body.trim()) && !nextCloudIds.has(gn.id)
+          );
+          if (toMigrate.length > 0) {
+            void Promise.all(
+              toMigrate.slice(0, 15).map((gn) =>
+                saveCloudQuickNote({
+                  id: gn.id,
+                  title: gn.title,
+                  body: gn.body,
+                  isExistingCloudDoc: false,
+                })
+              )
+            )
+              .then(() => {
+                saveLocalQuickNotes(null, []);
+              })
+              .catch(() => {
+                // Keep local copy safely intact on transient network failure
+              });
+          }
+        }
+
+        // Preserve any local unsaved edits if actively typing
+        const pending = dirtyNoteRef.current;
+        const merged = [...cloudNotes];
+        if (pending && (pending.title.trim() || pending.body.trim())) {
+          const idx = merged.findIndex((n) => n.id === pending.id);
+          const nowIso = new Date().toISOString();
+          if (idx >= 0) {
+            merged[idx] = {
+              ...merged[idx],
+              title: pending.title,
+              body: pending.body,
+              updatedAt: nowIso,
+            };
+          } else {
+            merged.unshift({
+              id: pending.id,
+              title: pending.title,
+              body: pending.body,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+              synced: false,
+            });
+          }
+        }
+
+        setNotes(merged);
+        saveLocalQuickNotes(user, merged);
+
+        if (!pending) {
+          setSyncState('synced');
+          if (merged.length > 0 && !draftTitle.trim() && !draftBody.trim() && !merged.some((n) => n.id === activeId)) {
+            setActiveId(merged[0].id);
+            setDraftTitle(merged[0].title);
+            setDraftBody(merged[0].body);
+          }
+        }
+      },
+      () => {
+        setSyncState('error');
+        setErrorMsg('Unable to connect to your cloud notes right now.');
+      }
+    );
+
+    return () => unsub();
+  }, [authReady, user]);
+
+  // Flush pending live draft if tab hides or component unmounts
+  useEffect(() => {
+    const flushIfPending = () => {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (dirtyNoteRef.current) {
+        void flushCloudWrite(dirtyNoteRef.current);
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushIfPending();
+    };
+    window.addEventListener('pagehide', flushIfPending);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushIfPending);
+      document.removeEventListener('visibilitychange', onVisibility);
+      flushIfPending();
+    };
+  }, [flushCloudWrite]);
+
+  // Google-Doc live edit handler — auto-updates local list + schedules cloud sync
+  const handleLiveEdit = (nextTitle: string, nextBody: string) => {
+    const cleanTitle = nextTitle.slice(0, QUICK_NOTE_TITLE_MAX);
+    const cleanBody = nextBody.slice(0, QUICK_NOTE_BODY_MAX);
+
+    setDraftTitle(cleanTitle);
+    setDraftBody(cleanBody);
     setErrorMsg(null);
 
-    findOrLoadUserGist(gistCreds, user)
-      .then((result) => {
-        if (cancelled) return;
-        const nextCreds: GistCredentials = {
-          ...gistCreds,
-          gistId: result.gistId,
+    const nowIso = new Date().toISOString();
+    const hasContent = Boolean(cleanTitle.trim() || cleanBody.trim());
+
+    setNotes((prev) => {
+      const idx = prev.findIndex((n) => n.id === activeId);
+      let updatedList: QuickNoteItem[];
+      if (!hasContent) {
+        updatedList = prev.filter((n) => n.id !== activeId);
+      } else if (idx >= 0) {
+        const currentItem = prev[idx];
+        const nextItem: QuickNoteItem = {
+          ...currentItem,
+          title: cleanTitle,
+          body: cleanBody,
+          updatedAt: nowIso,
+          synced: false,
         };
-        saveGistCredentials(user, nextCreds);
-        setGistCreds(nextCreds);
-        setGistDoc(result.doc);
-        setGistUrl(result.htmlUrl);
-        setNotes(result.notes);
-        saveLocalQuickNotes(user, result.notes);
-        setSyncState('synced');
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setSyncState('error');
-        setErrorMsg(
-          err instanceof Error ? err.message : 'Unable to load your saved backup right now.'
-        );
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [authReady, user, gistCreds?.token, gistCreds?.gistId]);
-
-  const persistEverywhere = useCallback(
-    async (nextNotes: QuickNoteItem[]) => {
-      setNotes(nextNotes);
-      saveLocalQuickNotes(user, nextNotes);
-
-      if (!user || !gistCreds) {
-        setSyncState('local');
-        return;
+        updatedList = [nextItem, ...prev.filter((n) => n.id !== activeId)];
+      } else {
+        const created: QuickNoteItem = {
+          id: activeId,
+          title: cleanTitle,
+          body: cleanBody,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          synced: false,
+        };
+        updatedList = [created, ...prev];
       }
+      saveLocalQuickNotes(user, updatedList);
+      return updatedList;
+    });
 
-      setSyncState('syncing');
-      setErrorMsg(null);
-      try {
-        const res = await persistNotesToGist(gistCreds, gistDoc, user, nextNotes);
-        if (res.gistId !== gistCreds.gistId) {
-          const updatedCreds = { ...gistCreds, gistId: res.gistId };
-          saveGistCredentials(user, updatedCreds);
-          setGistCreds(updatedCreds);
-        }
-        setGistDoc(res.doc);
-        setGistUrl(res.htmlUrl);
-        setSyncState('synced');
-      } catch (err) {
-        setSyncState('error');
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : 'Saved on this device, but cloud sync could not finish.'
-        );
+    if (!user || !user.emailVerified) {
+      setSyncState('local');
+      dirtyNoteRef.current = null;
+      return;
+    }
+
+    if (!hasContent) {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
       }
-    },
-    [user, gistCreds, gistDoc]
-  );
+      dirtyNoteRef.current = null;
+      if (cloudIdsRef.current.has(activeId)) {
+        cloudIdsRef.current.delete(activeId);
+        void deleteCloudQuickNote(activeId).catch(() => {
+          setSyncState('error');
+        });
+      }
+      setSyncState('synced');
+      return;
+    }
+
+    dirtyNoteRef.current = { id: activeId, title: cleanTitle, body: cleanBody };
+    setSyncState('typing');
+
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    const targetPayload = { id: activeId, title: cleanTitle, body: cleanBody };
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      void flushCloudWrite(targetPayload);
+    }, 1000);
+  };
 
   const handleSignIn = async () => {
     setErrorMsg(null);
@@ -196,144 +356,124 @@ export function QuickNotesPage({
   };
 
   const handleSignOut = async () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (dirtyNoteRef.current) {
+      await flushCloudWrite(dirtyNoteRef.current);
+    }
     setErrorMsg(null);
-    setShowGistSetup(false);
     await signOut(auth);
   };
 
-  const handleConnectGist = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    const token = tokenInput.trim();
-    if (!token) {
-      setErrorMsg('Please enter your GitHub access key first.');
-      return;
+  const handleSelectNote = async (item: QuickNoteItem) => {
+    if (item.id === activeId) return;
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
     }
-
-    setConnectingGist(true);
-    try {
-      const { login } = await verifyGitHubToken(token);
-      const nextCreds: GistCredentials = {
-        token,
-        gistId: gistIdInput.trim() || gistCreds?.gistId || undefined,
-        githubLogin: login,
-      };
-      const result = await findOrLoadUserGist(nextCreds, user);
-      const savedCreds: GistCredentials = {
-        ...nextCreds,
-        gistId: result.gistId,
-      };
-      saveGistCredentials(user, savedCreds);
-      setGistCreds(savedCreds);
-      setGistDoc(result.doc);
-      setGistUrl(result.htmlUrl);
-      setNotes(result.notes);
-      saveLocalQuickNotes(user, result.notes);
-      setTokenInput('');
-      setGistIdInput('');
-      setShowGistSetup(false);
-      setSyncState('synced');
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to connect your backup right now.'
-      );
-    } finally {
-      setConnectingGist(false);
+    if (dirtyNoteRef.current) {
+      await flushCloudWrite(dirtyNoteRef.current);
     }
-  };
-
-  const handleDisconnectGist = () => {
-    saveGistCredentials(user, null);
-    setGistCreds(null);
-    setGistDoc(null);
-    setGistUrl(null);
-    setSyncState('local');
-  };
-
-  const handleSaveNote = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    const cleanTitle = draftTitle.trim().slice(0, QUICK_NOTE_TITLE_MAX);
-    const cleanBody = draftBody.trim().slice(0, QUICK_NOTE_BODY_MAX);
-    if (!cleanTitle && !cleanBody) {
-      setErrorMsg('Write something before saving.');
-      return;
-    }
-
-    setSaving(true);
-    const now = new Date().toISOString();
-    try {
-      let nextNotes: QuickNoteItem[];
-      if (editingId) {
-        nextNotes = notes.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                title: cleanTitle,
-                body: cleanBody,
-                updatedAt: now,
-              }
-            : item
-        );
-      } else {
-        const created: QuickNoteItem = {
-          id: `qn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-          title: cleanTitle,
-          body: cleanBody,
-          createdAt: now,
-          updatedAt: now,
-        };
-        nextNotes = [created, ...notes];
-      }
-
-      await persistEverywhere(nextNotes);
-      setEditingId(null);
-      setDraftTitle('');
-      setDraftBody('');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleStartRewrite = (item: QuickNoteItem) => {
-    setErrorMsg(null);
-    setEditingId(item.id);
+    setActiveId(item.id);
     setDraftTitle(item.title);
     setDraftBody(item.body);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setErrorMsg(null);
   };
 
-  const handleEraseDraft = () => {
+  const handleNewPage = async () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (dirtyNoteRef.current) {
+      await flushCloudWrite(dirtyNoteRef.current);
+    }
+    setActiveId(createQuickNoteId());
     setDraftTitle('');
     setDraftBody('');
-    setEditingId(null);
     setErrorMsg(null);
   };
 
   const handleDeleteNote = async (id: string) => {
-    const nextNotes = notes.filter((n) => n.id !== id);
-    if (editingId === id) {
-      setEditingId(null);
-      setDraftTitle('');
-      setDraftBody('');
+    if (id === activeId && saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      dirtyNoteRef.current = null;
     }
-    await persistEverywhere(nextNotes);
+
+    const nextNotes = notes.filter((n) => n.id !== id);
+    setNotes(nextNotes);
+    saveLocalQuickNotes(user, nextNotes);
+
+    if (id === activeId) {
+      if (nextNotes.length > 0) {
+        setActiveId(nextNotes[0].id);
+        setDraftTitle(nextNotes[0].title);
+        setDraftBody(nextNotes[0].body);
+      } else {
+        setActiveId(createQuickNoteId());
+        setDraftTitle('');
+        setDraftBody('');
+      }
+    }
+
+    if (user && user.emailVerified && cloudIdsRef.current.has(id)) {
+      cloudIdsRef.current.delete(id);
+      setSyncState('saving');
+      try {
+        await deleteCloudQuickNote(id);
+        setSyncState('synced');
+      } catch {
+        setSyncState('error');
+        setErrorMsg('Removed on this device, but could not finish cloud delete.');
+      }
+    }
   };
 
   const handleEraseAllNotes = async () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    dirtyNoteRef.current = null;
     setConfirmEraseAll(false);
-    setEditingId(null);
+
+    const existingCloudIds = Array.from(cloudIdsRef.current);
+    cloudIdsRef.current.clear();
+    setNotes([]);
+    saveLocalQuickNotes(user, []);
+    setActiveId(createQuickNoteId());
     setDraftTitle('');
     setDraftBody('');
-    await persistEverywhere([]);
+
+    if (user && user.emailVerified && existingCloudIds.length > 0) {
+      setSyncState('saving');
+      try {
+        await eraseAllCloudQuickNotes(existingCloudIds);
+        setSyncState('synced');
+      } catch {
+        setSyncState('error');
+        setErrorMsg('Cleared on this device, but cloud sync could not finish.');
+      }
+    }
   };
 
-  const statusText =
-    syncState === 'syncing'
-      ? 'Saving...'
-      : syncState === 'synced'
-        ? 'Synced'
-        : 'Saved on this device';
+  const wordCount = useMemo(() => {
+    const clean = `${draftTitle} ${draftBody}`.trim();
+    return clean ? clean.split(/\s+/).length : 0;
+  }, [draftTitle, draftBody]);
+
+  const statusLabel = !user
+    ? 'Saved on this device'
+    : syncState === 'typing'
+      ? 'Auto-saving...'
+      : syncState === 'saving'
+        ? 'Saving...'
+        : syncState === 'error'
+          ? 'Sync issue — saved locally'
+          : 'All changes saved';
 
   return (
     <motion.div
@@ -392,135 +532,46 @@ export function QuickNotesPage({
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{authBusy ? 'Signing In...' : 'Sign In'}</span>
+                <span>{authBusy ? 'Signing In...' : 'Sign In to Sync'}</span>
               </button>
             )}
           </div>
         </header>
 
         {/* HERO BAND */}
-        <section className="px-5 sm:px-10 py-8 sm:py-10 border-b-2 border-[#0A0C08] bg-[#F7F3EB] flex flex-wrap items-end justify-between gap-6">
+        <section className="px-5 sm:px-10 py-7 sm:py-9 border-b-2 border-[#0A0C08] bg-[#F7F3EB] flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
-              Quick Notes
+              Quick Notes · Live Scratchpad
             </p>
             <h1 className="font-sans-ui font-black uppercase text-4xl sm:text-6xl tracking-[-0.055em] leading-[0.88] text-[#0A0C08]">
               Write, Erase &amp; Rewrite
             </h1>
             <p className="font-sans-ui text-sm sm:text-base text-[#0A0C08]/75 leading-relaxed">
-              Capture fleeting thoughts, draft lines, or quick reminders in one quiet spot. Sign in to keep your notes backed up across sessions, and edit or erase anything anytime.
+              Every word saves automatically as you type—just start writing. Sign in once to keep all your notes synced automatically across sessions without any extra setup.
             </p>
           </div>
 
-          {user && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowGistSetup((v) => !v)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 border-2 border-[#0A0C08] font-mono-code text-xs font-bold uppercase cursor-pointer transition-colors ${
-                  gistCreds
-                    ? 'bg-[#F21B0D] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF]'
-                    : 'bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D]'
-                }`}
-              >
-                <Cloud className="w-3.5 h-3.5" />
-                <span>{gistCreds ? 'Backup Connected' : 'Connect Backup'}</span>
-              </button>
-            </div>
-          )}
-        </section>
-
-        {/* OPTIONAL CLOUD BACKUP DRAWER */}
-        {showGistSetup && user && (
-          <section className="px-5 sm:px-10 py-6 border-b-2 border-[#0A0C08] bg-[#FFFFFF]">
-            <form onSubmit={handleConnectGist} className="max-w-3xl space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <h2 className="font-sans-ui font-black uppercase text-base text-[#0A0C08]">
-                    Personal Cloud Backup
-                  </h2>
-                  <p className="font-sans-ui text-xs sm:text-sm text-[#0A0C08]/75">
-                    Link your personal GitHub account so your saved notes follow you anywhere.{' '}
-                    <a
-                      href="https://github.com/settings/tokens/new?description=In%20Transit%20Quick%20Notes&scopes=gist"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline font-bold text-[#F21B0D]"
-                    >
-                      Generate an access key
-                    </a>{' '}
-                    and paste it below. Your key stays private inside this browser.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowGistSetup(false)}
-                  aria-label="Close backup settings"
-                  className="p-1.5 border border-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <input
-                  type="password"
-                  value={tokenInput}
-                  onChange={(e) => setTokenInput(e.target.value)}
-                  placeholder="Paste your access key"
-                  className="sm:col-span-6 px-3.5 py-2.5 border-2 border-[#0A0C08] font-mono-code text-xs bg-[#FFFFFF] text-[#0A0C08] focus:outline-none focus:border-[#F21B0D]"
-                />
-                <input
-                  type="text"
-                  value={gistIdInput}
-                  onChange={(e) => setGistIdInput(e.target.value)}
-                  placeholder="Existing backup ID (optional)"
-                  className="sm:col-span-4 px-3.5 py-2.5 border-2 border-[#0A0C08] font-mono-code text-xs bg-[#FFFFFF] text-[#0A0C08] focus:outline-none focus:border-[#F21B0D]"
-                />
-                <button
-                  type="submit"
-                  disabled={connectingGist}
-                  className="sm:col-span-2 px-4 py-2.5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  {connectingGist ? 'Connecting...' : 'Save & Sync'}
-                </button>
-              </div>
-
-              {gistCreds && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#0A0C08]/15 font-mono-code text-xs">
-                  <div className="flex flex-wrap items-center gap-3">
-                    {gistUrl && (
-                      <a
-                        href={gistUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-bold underline text-[#0A0C08] hover:text-[#F21B0D]"
-                      >
-                        <span>View Saved Backup</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void persistEverywhere(notes)}
-                      className="inline-flex items-center gap-1 font-bold uppercase text-[#0A0C08] hover:text-[#F21B0D] cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Sync Now</span>
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleDisconnectGist}
-                    className="font-bold uppercase text-[#F21B0D] hover:underline cursor-pointer"
-                  >
-                    Disconnect Backup
-                  </button>
-                </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 border-2 border-[#0A0C08] bg-[#FFFFFF] font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
+              {user && syncState === 'synced' ? (
+                <Check className="w-3.5 h-3.5 text-[#0D4682]" />
+              ) : (
+                <Cloud className="w-3.5 h-3.5 text-[#F21B0D]" />
               )}
-            </form>
-          </section>
-        )}
+              <span>{statusLabel}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleNewPage()}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+              <span>New Page</span>
+            </button>
+          </div>
+        </section>
 
         {errorMsg && (
           <div className="px-5 sm:px-10 py-3 border-b-2 border-[#0A0C08] bg-[#F21B0D] text-[#FFFFFF] font-mono-code text-xs font-bold flex items-center justify-between gap-4">
@@ -536,75 +587,68 @@ export function QuickNotesPage({
           </div>
         )}
 
-        {/* MAIN SPLIT: NOTE EDITOR + SAVED NOTES */}
+        {/* MAIN SPLIT: LIVE DOCUMENT EDITOR + NOTE PAGES */}
         <div className="grid grid-cols-1 lg:grid-cols-12 flex-1">
-          {/* Left: Clean Paper Note Editor */}
-          <section className="lg:col-span-5 p-5 sm:p-8 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] bg-[#FFFFFF]">
-            <form onSubmit={handleSaveNote} className="space-y-4">
-              <div className="flex items-center justify-between border-b-2 border-[#0A0C08] pb-3">
-                <span className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
-                  {editingId ? 'Rewriting Note' : 'Jot Something Down'}
-                </span>
-                <span className="font-mono-code text-[11px] font-bold uppercase text-[#0A0C08]/60">
-                  {statusText}
-                </span>
-              </div>
-
-              <div>
-                <input
-                  id="quick-note-title"
-                  aria-label="Note title"
-                  type="text"
-                  maxLength={QUICK_NOTE_TITLE_MAX}
-                  value={draftTitle}
-                  onChange={(e) => setDraftTitle(e.target.value)}
-                  placeholder="Title"
-                  className="w-full px-3.5 py-2.5 border-2 border-[#0A0C08] font-sans-ui font-bold text-base bg-[#FFFFFF] text-[#0A0C08] focus:outline-none focus:border-[#F21B0D]"
-                />
-              </div>
-
-              <div>
-                <textarea
-                  id="quick-note-body"
-                  aria-label="Note content"
-                  rows={11}
-                  maxLength={QUICK_NOTE_BODY_MAX}
-                  value={draftBody}
-                  onChange={(e) => setDraftBody(e.target.value)}
-                  placeholder="Write freely here..."
-                  className="w-full px-3.5 py-3 border-2 border-[#0A0C08] font-serif-editorial text-base leading-relaxed bg-[#FFFFFF] text-[#0A0C08] focus:outline-none focus:border-[#F21B0D] resize-y"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs font-bold uppercase hover:bg-[#F21B0D] transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{editingId ? 'Save Changes' : 'Save Note'}</span>
-                </button>
-
-                {(draftTitle || draftBody || editingId) && (
+          {/* Left: Clean Google-Doc-Style Live Paper */}
+          <section className="lg:col-span-7 p-5 sm:p-8 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] bg-[#FFFFFF] flex flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0A0C08] pb-3 mb-4">
+              <span className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
+                Live Page · Auto-Saving
+              </span>
+              <div className="flex items-center gap-4 font-mono-code text-[11px] font-bold uppercase text-[#0A0C08]/60 tabular-nums">
+                <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
+                {(draftTitle || draftBody) && (
                   <button
                     type="button"
-                    onClick={handleEraseDraft}
-                    className="inline-flex items-center gap-1.5 px-4 py-3 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] font-mono-code text-xs font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                    onClick={() => void handleDeleteNote(activeId)}
+                    className="inline-flex items-center gap-1 text-[#F21B0D] hover:underline cursor-pointer"
                   >
-                    <Eraser className="w-3.5 h-3.5" />
-                    <span>{editingId ? 'Cancel' : 'Clear'}</span>
+                    <Eraser className="w-3 h-3" />
+                    <span>Erase Page</span>
                   </button>
                 )}
               </div>
-            </form>
+            </div>
+
+            <div className="space-y-4 flex-1 flex flex-col">
+              <input
+                id="quick-note-title"
+                aria-label="Page title"
+                type="text"
+                maxLength={QUICK_NOTE_TITLE_MAX}
+                value={draftTitle}
+                onChange={(e) => handleLiveEdit(e.target.value, draftBody)}
+                placeholder="Untitled page..."
+                className="w-full px-1 py-2 border-b-2 border-[#0A0C08]/15 font-display italic font-bold text-2xl sm:text-3xl bg-transparent text-[#0A0C08] placeholder:text-[#0A0C08]/35 focus:outline-none focus:border-[#F21B0D]"
+              />
+
+              <textarea
+                id="quick-note-body"
+                aria-label="Page content"
+                rows={15}
+                maxLength={QUICK_NOTE_BODY_MAX}
+                value={draftBody}
+                onChange={(e) => handleLiveEdit(draftTitle, e.target.value)}
+                onBlur={() => {
+                  if (saveTimerRef.current) {
+                    window.clearTimeout(saveTimerRef.current);
+                    saveTimerRef.current = null;
+                  }
+                  if (dirtyNoteRef.current) {
+                    void flushCloudWrite(dirtyNoteRef.current);
+                  }
+                }}
+                placeholder="Start writing here. Every pause automatically saves and syncs..."
+                className="w-full flex-1 min-h-[340px] px-1 py-2 font-serif-editorial text-lg leading-relaxed bg-transparent text-[#0A0C08] placeholder:text-[#0A0C08]/35 focus:outline-none resize-y"
+              />
+            </div>
           </section>
 
-          {/* Right: Saved Notes List */}
-          <section className="lg:col-span-7 p-5 sm:p-8 bg-[#FFFFFF] space-y-5">
+          {/* Right: Saved Pages Switcher */}
+          <section className="lg:col-span-5 p-5 sm:p-8 bg-[#FFFFFF] space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#0A0C08] pb-3">
               <div className="font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
-                Your Notes · {notes.length} {notes.length === 1 ? 'Note' : 'Notes'}
+                Saved Pages · {notes.length}
               </div>
 
               {notes.length > 0 && (
@@ -639,60 +683,55 @@ export function QuickNotesPage({
             </div>
 
             {notes.length === 0 ? (
-              <div className="border-2 border-dashed border-[#0A0C08]/30 p-10 text-center space-y-2">
+              <div className="border-2 border-dashed border-[#0A0C08]/30 p-8 text-center space-y-2">
                 <p className="font-display italic font-bold text-2xl text-[#0A0C08]">
-                  Clean paper. Nothing written yet.
+                  Clean paper. Ready to write.
                 </p>
                 <p className="font-sans-ui text-sm text-[#0A0C08]/65">
-                  Notes you save on the left will appear here.
+                  Start typing on the left and your page will appear here automatically.
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {notes.map((item) => {
-                  const isEditing = editingId === item.id;
+                  const isActive = activeId === item.id;
                   return (
                     <article
                       key={item.id}
-                      className={`border-2 border-[#0A0C08] p-5 space-y-3 transition-colors ${
-                        isEditing ? 'bg-[#F7F3EB]' : 'bg-[#FFFFFF]'
+                      onClick={() => void handleSelectNote(item)}
+                      className={`border-2 border-[#0A0C08] p-4 space-y-2 transition-colors cursor-pointer ${
+                        isActive ? 'bg-[#F7F3EB]' : 'bg-[#FFFFFF] hover:bg-[#F7F3EB]/55'
                       }`}
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#0A0C08]/15 pb-2.5">
+                      <div className="flex items-start justify-between gap-3">
                         <div className="space-y-0.5 min-w-0">
-                          <h3 className="font-sans-ui font-black text-lg text-[#0A0C08] break-words">
-                            {item.title || 'Untitled Note'}
+                          <h3 className="font-sans-ui font-black text-base text-[#0A0C08] truncate">
+                            {item.title || 'Untitled Page'}
                           </h3>
                           <p className="font-mono-code text-[11px] font-bold text-[#0A0C08]/55 uppercase tabular-nums">
                             {formatNoteTime(item.updatedAt)}
+                            {isActive ? ' · Editing' : ''}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleStartRewrite(item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] font-mono-code text-[11px] font-bold uppercase hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-3 h-3" />
-                            <span>Rewrite</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteNote(item.id)}
-                            aria-label="Erase note"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#F21B0D] font-mono-code text-[11px] font-bold uppercase hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            <span>Erase</span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleDeleteNote(item.id);
+                          }}
+                          aria-label="Erase note"
+                          className="p-1.5 border border-[#0A0C08]/35 bg-[#FFFFFF] text-[#F21B0D] hover:bg-[#F21B0D] hover:text-[#FFFFFF] hover:border-[#F21B0D] transition-colors cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
 
-                      <p className="font-serif-editorial text-base leading-relaxed text-[#0A0C08]/90 whitespace-pre-wrap break-words">
-                        {item.body}
-                      </p>
+                      {item.body && (
+                        <p className="font-serif-editorial text-sm leading-relaxed text-[#0A0C08]/80 line-clamp-2">
+                          {item.body}
+                        </p>
+                      )}
                     </article>
                   );
                 })}
@@ -710,7 +749,7 @@ export function QuickNotesPage({
               QUICK NOTES
             </span>
             <span className="text-[#FFFFFF]/65">
-              {gistUrl ? 'Backed up to your account' : 'Saved on this device'}
+              {user ? 'Synced to your account' : 'Saved on this device'}
             </span>
           </div>
           <MockPoetExploreStrip compact />

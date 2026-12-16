@@ -1,7 +1,10 @@
 import { ArrowUpRight } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { BlogPost } from '../types/blog.ts';
-import { InkNotesGenerator } from './InkNotesGenerator.tsx';
+
+const InkNotesGenerator = lazy(() =>
+  import('./InkNotesGenerator.tsx').then((m) => ({ default: m.InkNotesGenerator }))
+);
 
 interface InkHotspot {
   id: string;
@@ -239,7 +242,15 @@ export function SketchbookSpreadSection({
 
         {mode === 'generator' ? (
           <div className="[&>div]:border-0">
-            <InkNotesGenerator posts={posts} />
+            <Suspense
+              fallback={
+                <div className="p-10 text-center font-mono-code text-xs uppercase font-bold text-[#0B0D08]/60">
+                  Loading converter...
+                </div>
+              }
+            >
+              <InkNotesGenerator posts={posts} />
+            </Suspense>
           </div>
         ) : (
           <div className="relative w-full bg-[#F7F3EB] overflow-hidden select-none">

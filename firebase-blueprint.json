@@ -49,6 +49,56 @@
         }
       },
       "required": ["code", "targetUrl", "ownerId", "createdAt", "updatedAt"]
+    },
+    "QuickNote": {
+      "title": "QuickNote",
+      "description": "A private quick note document automatically synced per signed-in user as they type.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "URL-safe unique identifier for the quick note document.",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userKey": {
+          "type": "string",
+          "description": "Normalized user grouping key matching the owner account.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_.-]{1,128}$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Note heading.",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "description": "Note body text.",
+          "minLength": 0,
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on initial creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on creation and every auto-save."
+        }
+      },
+      "required": ["id", "ownerId", "userKey", "title", "body", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -57,6 +107,12 @@
         "$ref": "#/entities/ShortLink"
       },
       "description": "Collection of permanent custom short links indexed by their short slug."
+    },
+    "/quickNotes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/QuickNote"
+      },
+      "description": "Private live-synced quick notes scoped per authenticated user."
     }
   }
 }

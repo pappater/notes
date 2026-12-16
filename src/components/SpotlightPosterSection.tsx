@@ -99,12 +99,21 @@ function HalftoneSpotlightCanvas({
     let elapsed = 0;
     let sx = 0;
     let sy = 0;
+    let isVisible = true;
+    let lastCssW = 0;
+    let lastCssH = 0;
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
+      const container = canvas.parentElement ?? canvas;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      if (Math.abs(rect.width - lastCssW) < 1 && Math.abs(rect.height - lastCssH) < 1) return;
+      lastCssW = rect.width;
+      lastCssH = rect.height;
+
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const nextW = Math.max(320, Math.floor(rect.width * dpr));
-      const nextH = Math.max(280, Math.floor(rect.height * dpr));
+      const nextW = Math.min(1600, Math.max(280, Math.round(rect.width * dpr)));
+      const nextH = Math.min(960, Math.max(240, Math.round(rect.height * dpr)));
       if (canvas.width !== nextW) canvas.width = nextW;
       if (canvas.height !== nextH) canvas.height = nextH;
     };
@@ -437,15 +446,56 @@ function HalftoneSpotlightCanvas({
       }
 
       ctx.restore();
-      rafId = requestAnimationFrame(draw);
     };
 
-    rafId = requestAnimationFrame(draw);
+    const scheduleNext = () => {
+      if (!rafId && isVisible && !document.hidden) {
+        last = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
+    };
+
+    const loop = (now: number) => {
+      rafId = 0;
+      if (!isVisible || document.hidden) return;
+      draw(now);
+      scheduleNext();
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        if (isVisible) {
+          scheduleNext();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(canvas);
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && isVisible) {
+        scheduleNext();
+      } else if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // Draw initial frame immediately, then loop while visible
+    draw(performance.now());
+    scheduleNext();
 
     return () => {
       cancelAnimationFrame(rafId);
       cancelAnimationFrame(resizeRafId);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [sharedMotionRef]);
 
@@ -468,7 +518,7 @@ function HalftoneSpotlightCanvas({
         pulseRef.current = 1.0;
         onPulse?.();
       }}
-      className="w-full h-full block cursor-crosshair"
+      className="absolute inset-0 w-full h-full block cursor-crosshair"
     />
   );
 }
@@ -666,13 +716,13 @@ export function SpotlightPosterSection({
           </div>
 
           {/* Right Stage: Large Interactive Pure Black & White Halftone Plate */}
-          <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#FFFFFF] min-h-[380px] sm:min-h-[480px]">
+          <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#FFFFFF]">
             <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55">
               <span>PLATE 0{activeNote + 1}</span>
               <span>HALFTONE STUDY</span>
             </div>
 
-            <div className="flex-1 min-h-[320px] sm:min-h-[400px] my-3">
+            <div className="relative w-full h-[300px] sm:h-[360px] lg:h-[420px] my-3 overflow-hidden bg-[#FFFFFF]">
               <HalftoneSpotlightCanvas
                 activeIndex={activeNote}
                 printMode={printMode}
