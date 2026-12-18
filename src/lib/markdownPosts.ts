@@ -456,6 +456,12 @@ export function matchesArchiveFilter(post: BlogPost, filter: ArchiveFilter): boo
       post.rawCategories.some((c) => c.toLowerCase() === 'clueless-man-2')
     );
   }
+  if (filter === 'Summaries') {
+    return post.rawCategories.some((c) => {
+      const lower = c.toLowerCase();
+      return lower === 'summaries' || lower === 'summary';
+    });
+  }
   return post.shelf === filter;
 }
 

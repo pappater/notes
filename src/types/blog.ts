@@ -10,7 +10,8 @@ export type ArchiveFilter =
   | 'Photos'
   | 'Audio'
   | 'The Blank Man'
-  | 'Clueless Man - 2';
+  | 'Clueless Man - 2'
+  | 'Summaries';
 
 export interface EssayHeading {
   id: string;
