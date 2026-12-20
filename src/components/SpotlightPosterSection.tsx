@@ -24,6 +24,9 @@ export interface SpotlightPosterItem {
   pdfUrl?: string;
   pdfDownloadName?: string;
   pdfMeta?: string;
+  coverImageUrl?: string;
+  coverImageAlt?: string;
+  halftoneIndex?: number;
 }
 
 const ASSET_BASE_PREFIX = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
@@ -715,26 +718,37 @@ export function SpotlightPosterSection({
             </div>
           </div>
 
-          {/* Right Stage: Large Interactive Pure Black & White Halftone Plate */}
+          {/* Right Stage: Large Interactive Pure Black & White Halftone Plate OR Editorial Feature Plate */}
           <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#FFFFFF]">
             <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55">
               <span>PLATE 0{activeNote + 1}</span>
-              <span>HALFTONE STUDY</span>
+              <span>{current.coverImageUrl ? 'EDITORIAL ILLUSTRATION' : 'HALFTONE STUDY'}</span>
             </div>
 
-            <div className="relative w-full h-[300px] sm:h-[360px] lg:h-[420px] my-3 overflow-hidden bg-[#FFFFFF]">
-              <HalftoneSpotlightCanvas
-                activeIndex={activeNote}
-                printMode={printMode}
-                syncPulse={syncPulse}
-                sharedMotionRef={sharedMotionRef}
-                onPulse={onPulse}
-              />
-            </div>
+            {current.coverImageUrl ? (
+              <div className="relative w-full h-[300px] sm:h-[360px] lg:h-[420px] my-3 overflow-hidden border-2 border-[#0A0C08] bg-[#F7F3EB]">
+                <img
+                  src={resolveSpotlightAssetUrl(current.coverImageUrl)}
+                  alt={current.coverImageAlt || current.label}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover block"
+                />
+              </div>
+            ) : (
+              <div className="relative w-full h-[300px] sm:h-[360px] lg:h-[420px] my-3 overflow-hidden bg-[#FFFFFF]">
+                <HalftoneSpotlightCanvas
+                  activeIndex={current.halftoneIndex ?? activeNote}
+                  printMode={printMode}
+                  syncPulse={syncPulse}
+                  sharedMotionRef={sharedMotionRef}
+                  onPulse={onPulse}
+                />
+              </div>
+            )}
 
-            <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55 border-t border-[#0A0C08]/15 pt-2.5">
-              <span>{current.targetPost?.title || current.label}</span>
-              <span className="tabular-nums">{current.targetPost?.year || 2026}</span>
+            <div className="flex items-center justify-between font-mono-code text-[11px] font-bold text-[#0A0C08]/55 border-t border-[#0A0C08]/15 pt-2.5 gap-3">
+              <span className="truncate">{current.targetPost?.title || current.label}</span>
+              <span className="tabular-nums shrink-0">{current.targetPost?.year || 2026}</span>
             </div>
           </div>
         </div>

@@ -200,6 +200,32 @@ const MARKDOWN_COMPONENTS: Components = {
       {children}
     </pre>
   ),
+  table: ({ children }) => (
+    <div className="my-8 overflow-x-auto border-2 border-[#0A0C08] bg-[#FFFFFF]">
+      <table className="w-full border-collapse text-left font-sans-ui text-sm sm:text-[15px] leading-snug">
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children }) => (
+    <thead className="bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs uppercase font-bold">
+      {children}
+    </thead>
+  ),
+  tbody: ({ children }) => (
+    <tbody className="divide-y divide-[#0A0C08]/20">{children}</tbody>
+  ),
+  tr: ({ children }) => <tr className="align-top">{children}</tr>,
+  th: ({ children }) => (
+    <th className="px-4 py-3 border-r border-[#FFFFFF]/15 last:border-r-0 whitespace-nowrap">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="px-4 py-3 border-r border-[#0A0C08]/12 last:border-r-0 text-[#0A0C08]/90 tabular-nums">
+      {children}
+    </td>
+  ),
 };
 
 const MarkdownProseBlock = memo(function MarkdownProseBlock({
@@ -752,7 +778,7 @@ export function DispatchDetailPage({
           </aside>
 
           <article className="lg:col-span-8 space-y-12">
-            <div className="max-w-prose">
+            <div className="max-w-[760px]">
               <MarkdownProseBlock markdown={singleColumnContent} bodyFontClass={bodyFontClass} />
             </div>
 

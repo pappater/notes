@@ -183,6 +183,7 @@ export function LandingPage({
         footerScript: 'கடன் கணக்கு — STORESYNC POS',
         targetPost: curated.storeSyncPost || posts[0],
         repoUrl: 'https://github.com/pappater/StoreSync_One',
+        halftoneIndex: 0,
       },
       {
         id: 'shopcast',
@@ -195,6 +196,7 @@ export function LandingPage({
         footerScript: 'COUNTER SIGNAGE — SHOPCAST',
         targetPost: curated.shopCastPost || posts[1],
         repoUrl: 'https://github.com/pappater/ShopCast',
+        halftoneIndex: 1,
       },
       {
         id: 'ottraikal',
@@ -207,6 +209,7 @@ export function LandingPage({
         footerScript: 'ஒற்றைக்கல் — MONOLITH ARCHIVE',
         targetPost: curated.ottraikalPost || posts[2],
         repoUrl: 'https://github.com/pappater/ottraikal',
+        halftoneIndex: 2,
       },
       {
         id: 'cribwatch',
@@ -219,6 +222,7 @@ export function LandingPage({
         footerScript: 'WSS WEBRTC — CRIBWATCH',
         targetPost: curated.cribWatchPost || posts[3],
         repoUrl: 'https://github.com/pappater/CribWatch',
+        halftoneIndex: 3,
       },
       {
         id: 'mockpoet',
@@ -233,6 +237,7 @@ export function LandingPage({
         repoUrl: MOCKPOET_REPO_URL,
         liveUrl: MOCKPOET_HOME_URL,
         featureLinks: MOCKPOET_FEATURE_LINKS,
+        halftoneIndex: 4,
       },
     ],
     [curated, posts]
