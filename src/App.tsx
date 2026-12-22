@@ -98,6 +98,13 @@ export default function App() {
   }>({ status: initialRoute.externalCode ? 'loading' : 'idle', link: null });
 
   const lenisRef = useRef<Lenis | null>(null);
+  const savedScrollRef = useRef<Record<AppView, number>>({
+    home: 0,
+    archive: 0,
+    shortener: 0,
+    notes: 0,
+  });
+  const pendingScrollRestoreRef = useRef<number | null>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,16 +134,32 @@ export default function App() {
     };
   }, []);
 
+  const getCurrentScrollY = useCallback(() => {
+    return lenisRef.current ? lenisRef.current.scroll : window.scrollY;
+  }, []);
+
+  const applyScrollY = useCallback((y: number) => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(y, { immediate: true, force: true });
+    }
+    window.scrollTo({ top: y, behavior: 'auto' });
+  }, []);
+
   useEffect(() => {
     const onPopState = () => {
       const next = readRouteFromUrl(posts);
+      if (next.postId && !openPostId) {
+        savedScrollRef.current[activeView] = getCurrentScrollY();
+      } else if (!next.postId && openPostId) {
+        pendingScrollRestoreRef.current = savedScrollRef.current[next.view] ?? 0;
+      }
       setActiveView(next.view);
       setOpenPostId(next.postId);
       setExternalCode(next.externalCode);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [posts]);
+  }, [posts, openPostId, activeView, getCurrentScrollY]);
 
   useEffect(() => {
     if (!externalCode) {
@@ -196,48 +219,59 @@ export default function App() {
 
   const handleOpenPost = useCallback(
     (post: BlogPost) => {
+      if (!openPostId) {
+        savedScrollRef.current[activeView] = getCurrentScrollY();
+      }
       setExternalCode(null);
       setOpenPostId(post.id);
       const nextView = activeView === 'shortener' || activeView === 'notes' ? 'home' : activeView;
       pushRoute(nextView, post.id);
-      if (lenisRef.current) {
-        lenisRef.current.scrollTo(0, { immediate: true });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
+      applyScrollY(0);
     },
-    [activeView, pushRoute]
+    [activeView, openPostId, pushRoute, getCurrentScrollY, applyScrollY]
   );
 
   const handleCloseDetail = useCallback(() => {
-    setOpenPostId(null);
     const nextView = activeView === 'shortener' || activeView === 'notes' ? 'home' : activeView;
+    pendingScrollRestoreRef.current = savedScrollRef.current[nextView] ?? 0;
+    setOpenPostId(null);
     pushRoute(nextView, null);
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-    setTimeout(() => ScrollTrigger.refresh(), 60);
   }, [activeView, pushRoute]);
+
+  useEffect(() => {
+    if (openPostId !== null || pendingScrollRestoreRef.current === null) return;
+    const targetY = pendingScrollRestoreRef.current;
+    pendingScrollRestoreRef.current = null;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      lenisRef.current?.resize();
+      applyScrollY(targetY);
+      raf2 = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+        lenisRef.current?.resize();
+        applyScrollY(targetY);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [openPostId, applyScrollY]);
 
   const handleNavigateView = useCallback(
     (view: AppView, shelf: ArchiveFilter = 'All') => {
       if (view === 'archive') {
         setArchiveShelf(shelf);
       }
+      pendingScrollRestoreRef.current = null;
       setExternalCode(null);
       setActiveView(view);
       setOpenPostId(null);
       pushRoute(view, null);
-      if (lenisRef.current) {
-        lenisRef.current.scrollTo(0, { immediate: true });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
+      applyScrollY(0);
       setTimeout(() => ScrollTrigger.refresh(), 60);
     },
-    [pushRoute]
+    [pushRoute, applyScrollY]
   );
 
   const scrollToSection = useCallback(
@@ -291,6 +325,32 @@ export default function App() {
               </div>
             }
           >
+            {!externalCode && activeView === 'home' && (
+              <div className={openedPost ? 'hidden' : ''} aria-hidden={Boolean(openedPost)}>
+                <LandingPage
+                  key="landing-page"
+                  posts={posts}
+                  onOpenPost={handleOpenPost}
+                  onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
+                  onOpenShortener={() => handleNavigateView('shortener')}
+                  onOpenQuickNotes={() => handleNavigateView('notes')}
+                  onScrollToSection={scrollToSection}
+                />
+              </div>
+            )}
+
+            {!externalCode && activeView === 'archive' && (
+              <div className={openedPost ? 'hidden' : ''} aria-hidden={Boolean(openedPost)}>
+                <ArchiveLedger
+                  key="archive-ledger"
+                  posts={posts}
+                  initialShelf={archiveShelf}
+                  onOpenPost={handleOpenPost}
+                  onBackToStory={() => handleNavigateView('home')}
+                />
+              </div>
+            )}
+
             <AnimatePresence mode="wait">
               {externalCode ? (
                 <div
@@ -304,7 +364,7 @@ export default function App() {
 
                     {externalState.status === 'loading' && (
                       <>
-                        <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                        <h1 className="font-sans-ui font-black text-3xl text-[#0A0C08]">
                           Resolving destination link...
                         </h1>
                         <p className="font-mono-code text-xs text-[#0A0C08]/70">
@@ -315,7 +375,7 @@ export default function App() {
 
                     {externalState.status === 'found' && externalState.link && (
                       <>
-                        <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                        <h1 className="font-sans-ui font-black text-3xl text-[#0A0C08]">
                           {externalState.link.title || 'Opening destination website...'}
                         </h1>
                         <p className="font-mono-code text-xs text-[#0A0C08]/75 break-all">
@@ -333,7 +393,7 @@ export default function App() {
 
                     {(externalState.status === 'not-found' || externalState.status === 'error') && (
                       <>
-                        <h1 className="font-display italic font-black text-3xl text-[#0A0C08]">
+                        <h1 className="font-sans-ui font-black text-3xl text-[#0A0C08]">
                           {externalState.status === 'error'
                             ? 'Unable to open this short link.'
                             : 'Short link not found.'}
@@ -370,8 +430,6 @@ export default function App() {
                   backLabel={activeView === 'archive' ? 'Back to Index' : 'Back to Home'}
                   onBack={handleCloseDetail}
                   onOpenArchive={() => handleNavigateView('archive', 'All')}
-                  onOpenShortener={() => handleNavigateView('shortener')}
-                  onOpenQuickNotes={() => handleNavigateView('notes')}
                   onSelectPost={handleOpenPost}
                 />
               ) : activeView === 'notes' ? (
@@ -389,25 +447,7 @@ export default function App() {
                   onBackToHome={() => handleNavigateView('home')}
                   onOpenArchive={() => handleNavigateView('archive', 'All')}
                 />
-              ) : activeView === 'archive' ? (
-                <ArchiveLedger
-                  key="archive-ledger"
-                  posts={posts}
-                  initialShelf={archiveShelf}
-                  onOpenPost={handleOpenPost}
-                  onBackToStory={() => handleNavigateView('home')}
-                />
-              ) : (
-                <LandingPage
-                  key="landing-page"
-                  posts={posts}
-                  onOpenPost={handleOpenPost}
-                  onOpenArchive={(shelf = 'All') => handleNavigateView('archive', shelf)}
-                  onOpenShortener={() => handleNavigateView('shortener')}
-                  onOpenQuickNotes={() => handleNavigateView('notes')}
-                  onScrollToSection={scrollToSection}
-                />
-              )}
+              ) : null}
             </AnimatePresence>
           </Suspense>
         </main>

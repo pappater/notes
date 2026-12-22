@@ -7,7 +7,6 @@ import type { BlogPost } from '../types/blog.ts';
 import { buildShortPostUrl } from '../lib/shortCode.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 import { FlowProductionPackSection } from './FlowProductionPackSection.tsx';
-import { MockPoetExploreStrip } from './MockPoetExploreStrip.tsx';
 
 interface DispatchDetailPageProps {
   post: BlogPost;
@@ -15,12 +14,9 @@ interface DispatchDetailPageProps {
   backLabel: string;
   onBack: () => void;
   onOpenArchive: () => void;
-  onOpenShortener?: () => void;
-  onOpenQuickNotes?: () => void;
   onSelectPost: (post: BlogPost) => void;
 }
 
-type FontPair = 'editorial' | 'sans';
 type BilingualView = 'parallel' | 'ta' | 'en' | 'flow';
 
 function slugifyNodeText(children: ReactNode): string {
@@ -49,6 +45,9 @@ function resolveMediaUrl(url?: string): string {
 }
 
 const REMARK_PLUGINS = [remarkGfm];
+
+const TITLE_FONT_CLASS = 'font-sans-ui font-black uppercase tracking-[-0.045em]';
+const BODY_FONT_CLASS = 'font-sans-ui text-[17px] sm:text-[18px] leading-[1.72]';
 
 const MARKDOWN_COMPONENTS: Components = {
   h1: ({ children }) => (
@@ -160,7 +159,7 @@ const MARKDOWN_COMPONENTS: Components = {
     );
   },
   blockquote: ({ children }) => (
-    <blockquote className="my-8 p-5 sm:p-7 border-2 border-[#0A0C08] bg-[#F21B0D] font-display italic font-bold text-xl sm:text-3xl text-[#0A0C08] leading-snug">
+    <blockquote className="my-8 p-5 sm:p-7 border-2 border-[#0A0C08] bg-[#F21B0D] font-sans-ui font-bold text-lg sm:text-2xl text-[#0A0C08] leading-snug">
       {children}
     </blockquote>
   ),
@@ -228,17 +227,11 @@ const MARKDOWN_COMPONENTS: Components = {
   ),
 };
 
-const MarkdownProseBlock = memo(function MarkdownProseBlock({
-  markdown,
-  bodyFontClass,
-}: {
-  markdown: string;
-  bodyFontClass: string;
-}) {
+const MarkdownProseBlock = memo(function MarkdownProseBlock({ markdown }: { markdown: string }) {
   return (
-    <div className={`editorial-prose space-y-6 text-[#0A0C08]/92 ${bodyFontClass}`}>
+    <div className={`editorial-prose space-y-6 text-[#0A0C08]/92 ${BODY_FONT_CLASS}`}>
       <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
-        {markdown || '*This markdown file has no body text yet.*'}
+        {markdown || '*This post has no body text yet.*'}
       </ReactMarkdown>
     </div>
   );
@@ -250,11 +243,8 @@ export function DispatchDetailPage({
   backLabel,
   onBack,
   onOpenArchive,
-  onOpenShortener,
-  onOpenQuickNotes,
   onSelectPost,
 }: DispatchDetailPageProps) {
-  const [fontPair, setFontPair] = useState<FontPair>('editorial');
   const [bilingualView, setBilingualView] = useState<BilingualView>('en');
   const [copied, setCopied] = useState(false);
   const progressBarRef = useRef<HTMLDivElement>(null);
@@ -271,7 +261,6 @@ export function DispatchDetailPage({
   }, [allPosts, post.id]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
     if (progressBarRef.current) {
       progressBarRef.current.style.transform = 'scaleX(0)';
     }
@@ -327,16 +316,6 @@ export function DispatchDetailPage({
     }
   };
 
-  const titleClass =
-    fontPair === 'sans'
-      ? 'font-sans-ui font-black uppercase tracking-[-0.055em]'
-      : 'font-display italic font-black tracking-[-0.03em]';
-
-  const bodyFontClass =
-    fontPair === 'sans'
-      ? 'font-sans-ui text-[17px] sm:text-[18px] leading-[1.72]'
-      : 'font-display text-[19px] sm:text-[21px] leading-[1.78]';
-
   const singleColumnContent = useMemo(() => {
     if (!hasBilingualScenes) return post.content;
     if (bilingualView === 'ta' && post.tamilContent) return post.tamilContent;
@@ -360,114 +339,24 @@ export function DispatchDetailPage({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       className="min-h-dvh w-full relative bg-[#FFFFFF] text-[#0A0C08]"
     >
-      {/* Top Sticky Breadcrumb & Reading Progress */}
+      {/* Focused Sticky Reading Bar */}
       <div className="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-sm border-b-2 border-[#0A0C08]">
         <div className="max-w-[1600px] mx-auto px-5 sm:px-10 h-12 flex items-center justify-between gap-4 font-mono-code text-xs font-bold">
-          <div className="flex items-center gap-4 min-w-0">
-            <button
-              type="button"
-              onClick={onBack}
-              className="editorial-link inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:text-[#F21B0D]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{backLabel}</span>
-            </button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="editorial-link inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:text-[#F21B0D]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
+          </button>
 
-            <span aria-hidden="true" className="text-[#0A0C08]/35 hidden sm:inline">
-              /
-            </span>
-
-            <button
-              type="button"
-              onClick={onOpenArchive}
-              className="hidden sm:inline-block text-[#0A0C08] hover:text-[#F21B0D] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              Archive ({allPosts.length})
-            </button>
-
-            {onOpenShortener && (
-              <>
-                <span aria-hidden="true" className="text-[#0A0C08]/35 hidden sm:inline">
-                  /
-                </span>
-                <button
-                  type="button"
-                  onClick={onOpenShortener}
-                  className="hidden sm:inline-block text-[#0A0C08] hover:text-[#F21B0D] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                >
-                  Shortener
-                </button>
-              </>
-            )}
-
-            {onOpenQuickNotes && (
-              <>
-                <span aria-hidden="true" className="text-[#0A0C08]/35 hidden sm:inline">
-                  /
-                </span>
-                <button
-                  type="button"
-                  onClick={onOpenQuickNotes}
-                  className="hidden sm:inline-block text-[#0A0C08] hover:text-[#F21B0D] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                >
-                  Quick Notes
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-4 shrink-0 tabular-nums">
-            {hasBilingualScenes && (
-              <div
-                className="hidden md:inline-flex border border-[#0A0C08] font-mono-code text-[11px]"
-                role="tablist"
-                aria-label="Translation layout"
-              >
-                {(
-                  [
-                    { id: 'en', label: 'English' },
-                    { id: 'parallel', label: 'Tamil ⇄ English' },
-                    { id: 'ta', label: 'தமிழ்' },
-                  ] as const
-                ).map((tab, idx) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={bilingualView === tab.id}
-                    onClick={() => setBilingualView(tab.id)}
-                    className={`px-2.5 py-1 uppercase font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                      idx > 0 ? 'border-l border-[#0A0C08]' : ''
-                    } ${
-                      bilingualView === tab.id
-                        ? 'bg-[#0A0C08] text-[#FFFFFF]'
-                        : 'bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08]/8'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <span className="text-[#0A0C08]">
-              {String(indexNum).padStart(2, '0')} / {String(allPosts.length).padStart(2, '0')}
-            </span>
-            {post.githubUrl && (
-              <a
-                href={post.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden md:inline-flex items-center gap-1 text-[#0A0C08] hover:text-[#F21B0D] transition-colors"
-              >
-                <span>.md</span>
-                <ArrowUpRight className="w-3 h-3" />
-              </a>
-            )}
-          </div>
+          <span className="text-[#0A0C08] tabular-nums shrink-0">
+            {String(indexNum).padStart(2, '0')} / {String(allPosts.length).padStart(2, '0')}
+          </span>
         </div>
 
         <div aria-hidden="true" className="h-[3px] w-full bg-transparent">
@@ -479,90 +368,70 @@ export function DispatchDetailPage({
         </div>
       </div>
 
-      {/* HERO SWISS POSTER HEADER */}
+      {/* HERO TITLE BAND (Collection & Title Only — Details Live Once in the Left Rail) */}
       <header className="w-full bg-[#F21B0D] text-[#0A0C08] border-b-2 border-[#0A0C08]">
-        <div className="max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 pt-10 sm:pt-14 pb-10 sm:pb-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-10 space-y-6">
-            <div className="flex flex-wrap items-center gap-5">
-              <span
-                className="font-sans-ui font-black text-6xl sm:text-8xl leading-none tabular-nums select-none"
-                style={{ color: 'transparent', WebkitTextStroke: '2px #0A0C08' }}
-              >
-                {post.episode ? `E${String(post.episode).padStart(2, '0')}` : String(indexNum).padStart(2, '0')}
-              </span>
-              <div className="flex flex-wrap items-center gap-3 font-mono-code text-xs font-bold uppercase text-[#0A0C08] tabular-nums">
-                {post.series && (
-                  <span className="bg-[#0A0C08] text-[#FFFFFF] px-2.5 py-1">
-                    Series · {post.series}
-                  </span>
-                )}
-                <span className="bg-[#0A0C08] text-[#F21B0D] px-2.5 py-1">{post.shelf}</span>
-                <span>{post.displayDate}</span>
-                <span aria-hidden="true">·</span>
-                <span>{post.readingTimeMinutes} min read</span>
-                <span aria-hidden="true">·</span>
-                <span>{post.wordCount.toLocaleString()} words</span>
-              </div>
-            </div>
-
-            <h1
-              className={`${titleClass} text-[clamp(2.6rem,6.6vw,5.8rem)] leading-[0.88] text-balance-head text-[#0A0C08]`}
+        <div className="max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 pt-9 sm:pt-12 pb-9 sm:pb-12 space-y-5">
+          <div className="flex flex-wrap items-center gap-4">
+            <span
+              className="font-sans-ui font-black text-5xl sm:text-7xl leading-none tabular-nums select-none"
+              style={{ color: 'transparent', WebkitTextStroke: '2px #0A0C08' }}
             >
-              {post.title}
-            </h1>
+              {post.episode ? `E${String(post.episode).padStart(2, '0')}` : String(indexNum).padStart(2, '0')}
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
+              {post.series && (
+                <span className="bg-[#0A0C08] text-[#FFFFFF] px-2.5 py-1">
+                  {post.series}
+                </span>
+              )}
+              <span className="bg-[#0A0C08] text-[#F21B0D] px-2.5 py-1">{post.shelf}</span>
+            </div>
+          </div>
 
-            <p className="font-display italic font-bold text-2xl sm:text-3xl text-[#0A0C08]/90 max-w-4xl leading-snug">
+          <h1
+            className={`${TITLE_FONT_CLASS} text-[clamp(2.2rem,5.8vw,4.9rem)] leading-[0.92] text-balance-head text-[#0A0C08] max-w-5xl`}
+          >
+            {post.title}
+          </h1>
+
+          {post.excerpt && (
+            <p className="font-sans-ui font-medium text-lg sm:text-xl text-[#0A0C08]/90 max-w-3xl leading-relaxed">
               {post.excerpt}
             </p>
-          </div>
-
-          {/* Vertical Rotated Date Spine + Downward Arrow Shaft */}
-          <div className="hidden lg:flex lg:col-span-2 flex-col items-end justify-between h-full min-h-[210px]">
-            <span
-              className="font-sans-ui font-black uppercase text-xl tracking-[-0.02em] text-[#0A0C08] select-none"
-              style={{ writingMode: 'vertical-rl' }}
-            >
-              {post.date}
-            </span>
-            <div className="flex flex-col items-center pr-2 flex-1 pt-4">
-              <div className="w-[2px] flex-1 bg-[#0A0C08]" />
-              <svg viewBox="0 0 18 14" className="w-4 h-3.5 text-[#0A0C08] -mt-[1px]" fill="none" aria-hidden="true">
-                <path d="M1.5 2 L9 12 L16.5 2" stroke="currentColor" strokeWidth="2.2" />
-              </svg>
-            </div>
-          </div>
+          )}
         </div>
       </header>
 
-      {/* BILINGUAL TRANSLATION BAR (VISIBLE ON ALL SCREENS FOR SERIES / BILINGUAL ESSAYS) */}
+      {/* SINGLE BILINGUAL SWITCH BAR (FOR BILINGUAL / SERIES POSTS ONLY) */}
       {hasBilingualScenes && (
         <div className="w-full bg-[#0A0C08] text-[#FFFFFF] border-b-2 border-[#0A0C08]">
-          <div className="max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
-                Bilingual Scene-by-Scene Edition · {post.bilingualScenes!.length} Scenes
-              </p>
-              <p className="font-sans-ui text-xs sm:text-sm text-[#FFFFFF]/80">
-                Read Pure Tamil and English translation side-by-side scene by scene, or switch to a single language.
-              </p>
-            </div>
+          <div className="max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
+              {post.bilingualScenes!.length} Bilingual Scenes
+            </span>
 
-            <div className="flex flex-wrap items-center gap-2 font-mono-code text-xs font-bold">
+            <div
+              className="flex flex-wrap items-center gap-2 font-mono-code text-xs font-bold"
+              role="tablist"
+              aria-label="Reading view"
+            >
               {(
                 [
-                  { id: 'en', label: 'English Only' },
-                  { id: 'parallel', label: 'Side by Side (தமிழ் ⇄ EN)' },
-                  { id: 'ta', label: 'தமிழ் மட்டும்' },
+                  { id: 'en', label: 'English' },
+                  { id: 'parallel', label: 'தமிழ் ⇄ EN' },
+                  { id: 'ta', label: 'தமிழ்' },
                   ...(post.flowPack
-                    ? [{ id: 'flow', label: `Flow 9:16 Pack (${post.flowPack.shots.length})` }]
+                    ? [{ id: 'flow', label: `Flow Pack (${post.flowPack.shots.length})` }]
                     : []),
                 ] as { id: BilingualView; label: string }[]
               ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={bilingualView === tab.id}
                   onClick={() => setBilingualView(tab.id)}
-                  className={`px-3.5 py-2 uppercase cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`px-3.5 py-1.5 uppercase cursor-pointer whitespace-nowrap transition-colors ${
                     bilingualView === tab.id
                       ? 'bg-[#F21B0D] text-[#0A0C08]'
                       : 'border border-[#FFFFFF]/35 text-[#FFFFFF] hover:border-[#FFFFFF]'
@@ -582,74 +451,52 @@ export function DispatchDetailPage({
           <FlowProductionPackSection pack={post.flowPack} episode={post.episode} />
         </div>
       ) : hasBilingualScenes && bilingualView === 'parallel' ? (
-        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-10 sm:py-14 space-y-12">
-          {/* Compact Top Spread Metadata + Ink Note */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b-2 border-[#0A0C08] pb-10">
-            <div className="lg:col-span-4 border-2 border-[#0A0C08] bg-[#FFFFFF]">
-              <div className="border-b-2 border-[#0A0C08] px-3 py-2 flex items-center justify-between font-mono-code text-[11px] font-bold bg-[#0A0C08] text-[#FFFFFF]">
-                <span>UNFILTERED INK NOTE</span>
-                <span className="tabular-nums">
-                  {post.episode ? `EPISODE ${String(post.episode).padStart(2, '0')}` : `#${String(indexNum).padStart(2, '0')}`}
-                </span>
-              </div>
-              <div className="p-3 bg-[#FFFFFF]">
-                <PostInkSketchArtwork post={post} />
-              </div>
+        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-10 sm:py-14 space-y-10">
+          {/* Compact Top Spread Metadata & Share */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b-2 border-[#0A0C08] pb-8">
+            <div className="lg:col-span-3 border-2 border-[#0A0C08] p-2.5 bg-[#FFFFFF]">
+              <PostInkSketchArtwork post={post} />
             </div>
 
-            <div className="lg:col-span-8 space-y-6">
-              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y-2 border-[#0A0C08] py-4 font-mono-code text-xs font-bold">
-                <div>
-                  <dt className="text-[#0A0C08]/55 uppercase">Series</dt>
-                  <dd className="mt-1 text-[#0A0C08]">{post.series || 'Standalone'}</dd>
-                </div>
+            <div className="lg:col-span-9 space-y-5">
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y-2 border-[#0A0C08] py-3.5 font-mono-code text-xs font-bold">
                 <div>
                   <dt className="text-[#0A0C08]/55 uppercase">Published</dt>
                   <dd className="mt-1 tabular-nums">{post.displayDate}</dd>
                 </div>
                 <div>
                   <dt className="text-[#0A0C08]/55 uppercase">Scenes</dt>
-                  <dd className="mt-1 tabular-nums text-[#F21B0D]">{post.bilingualScenes!.length} Scenes</dd>
+                  <dd className="mt-1 tabular-nums text-[#F21B0D]">{post.bilingualScenes!.length}</dd>
                 </div>
                 <div>
                   <dt className="text-[#0A0C08]/55 uppercase">Reading Time</dt>
                   <dd className="mt-1 tabular-nums">{post.readingTimeMinutes} min</dd>
                 </div>
+                <div>
+                  <dt className="text-[#0A0C08]/55 uppercase">Words</dt>
+                  <dd className="mt-1 tabular-nums">{post.wordCount.toLocaleString()}</dd>
+                </div>
               </dl>
 
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
-                    className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
-                  >
-                    Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
-                  </button>
+              <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'Link Copied' : 'Copy Link'}</span>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
-                  >
-                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Short Link Copied' : 'Share Short Link'}</span>
-                  </button>
-
-                  <a
-                    href={xShareHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors uppercase whitespace-nowrap shrink-0"
-                  >
-                    <span>Post on X</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-
-                <div className="font-mono-code text-xs font-bold text-[#0A0C08]/75 select-all truncate max-w-full">
-                  {shortUrl}
-                </div>
+                <a
+                  href={xShareHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors uppercase whitespace-nowrap shrink-0"
+                >
+                  <span>Share on X</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
               </div>
             </div>
           </div>
@@ -661,76 +508,66 @@ export function DispatchDetailPage({
                 key={`scene-${sIdx}`}
                 className="py-10 first:pt-2 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
               >
-                {/* Left Column: Pure Tamil */}
                 <div className="lg:col-span-6 lg:pr-8 lg:border-r-2 lg:border-[#0A0C08]/20 space-y-4">
                   <div className="flex items-center justify-between font-mono-code text-[11px] font-bold uppercase text-[#F21B0D] border-b border-[#0A0C08]/15 pb-2">
-                    <span>காட்சி {String(sIdx + 1).padStart(2, '0')} · தூய தமிழ்</span>
-                    <span className="text-[#0A0C08]/50">TAMIL ORIGINAL</span>
+                    <span>காட்சி {String(sIdx + 1).padStart(2, '0')} · தமிழ்</span>
                   </div>
-                  <MarkdownProseBlock markdown={scene.ta} bodyFontClass={bodyFontClass} />
+                  <MarkdownProseBlock markdown={scene.ta} />
                 </div>
 
-                {/* Right Column: English Translation */}
                 <div className="lg:col-span-6 space-y-4">
                   <div className="flex items-center justify-between font-mono-code text-[11px] font-bold uppercase text-[#0A0C08] border-b border-[#0A0C08]/15 pb-2">
                     <span>SCENE {String(sIdx + 1).padStart(2, '0')} · ENGLISH</span>
-                    <span className="text-[#0A0C08]/50">TRANSLATION</span>
                   </div>
-                  <MarkdownProseBlock markdown={scene.en} bodyFontClass={bodyFontClass} />
+                  <MarkdownProseBlock markdown={scene.en} />
                 </div>
               </section>
             ))}
           </div>
         </div>
       ) : (
-        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-8 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] pb-8 lg:pb-0 lg:pr-8">
-            <div className="border-2 border-[#0A0C08] bg-[#FFFFFF]">
-              <div className="border-b-2 border-[#0A0C08] px-3 py-2 flex items-center justify-between font-mono-code text-[11px] font-bold bg-[#0A0C08] text-[#FFFFFF]">
-                <span>UNFILTERED INK NOTE</span>
-                <span className="tabular-nums">#{String(indexNum).padStart(2, '0')}</span>
-              </div>
-              <div className="p-3 bg-[#FFFFFF]">
-                <PostInkSketchArtwork post={post} />
-              </div>
+        <div className="relative z-10 max-w-[1600px] mx-auto border-x-0 xl:border-x-2 border-[#0A0C08] px-5 sm:px-10 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Independently Scrollable Left Sidebar (data-lenis-prevent allows native wheel scrolling) */}
+          <aside
+            data-lenis-prevent
+            className="lg:col-span-4 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4.5rem)] lg:overflow-y-auto overscroll-contain space-y-6 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0A0C08] pb-8 lg:pb-6 lg:pr-8"
+          >
+            <div className="border-2 border-[#0A0C08] p-2.5 bg-[#FFFFFF]">
+              <PostInkSketchArtwork post={post} />
             </div>
 
-            <dl className="divide-y-2 divide-[#0A0C08]/15 border-y-2 border-[#0A0C08] font-mono-code text-xs font-bold">
+            <dl className="divide-y divide-[#0A0C08]/15 border-y-2 border-[#0A0C08] font-mono-code text-xs font-bold">
               {post.series && (
-                <div className="py-2.5 flex justify-between gap-4">
+                <div className="py-2 flex justify-between gap-4">
                   <dt className="text-[#0A0C08]/60 uppercase">Series</dt>
                   <dd className="text-right text-[#0A0C08]">{post.series}</dd>
                 </div>
               )}
-              <div className="py-2.5 flex justify-between gap-4">
+              <div className="py-2 flex justify-between gap-4">
                 <dt className="text-[#0A0C08]/60 uppercase">Published</dt>
                 <dd className="tabular-nums text-right">{post.displayDate}</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#0A0C08]/60 uppercase">Collection</dt>
-                <dd className="text-right text-[#F21B0D]">{post.shelf}</dd>
-              </div>
-              <div className="py-2.5 flex justify-between gap-4">
+              <div className="py-2 flex justify-between gap-4">
                 <dt className="text-[#0A0C08]/60 uppercase">Reading Time</dt>
-                <dd className="tabular-nums text-right">{post.readingTimeMinutes} minutes</dd>
+                <dd className="tabular-nums text-right">{post.readingTimeMinutes} min</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#0A0C08]/60 uppercase">Word Count</dt>
+              <div className="py-2 flex justify-between gap-4">
+                <dt className="text-[#0A0C08]/60 uppercase">Words</dt>
                 <dd className="tabular-nums text-right">{post.wordCount.toLocaleString()}</dd>
               </div>
             </dl>
 
             {singleColumnHeadings.length > 0 && (
-              <div className="space-y-3 pt-1">
-                <p className="font-sans-ui font-black uppercase text-sm tracking-tight text-[#0A0C08]">
-                  In This Dispatch
+              <div className="space-y-2.5">
+                <p className="font-sans-ui font-black uppercase text-xs tracking-wide text-[#0A0C08]">
+                  In This Post
                 </p>
                 <nav aria-label="Essay sections" className="space-y-2 text-xs font-mono-code font-bold">
-                  {singleColumnHeadings.slice(0, 12).map((h) => (
+                  {singleColumnHeadings.map((h) => (
                     <a
                       key={h.id}
                       href={`#${h.id}`}
-                      className={`block hover:text-[#F21B0D] transition-colors text-[#0A0C08]/75 ${
+                      className={`block hover:text-[#F21B0D] transition-colors text-[#0A0C08]/75 leading-snug ${
                         h.level === 2 ? 'pl-3' : h.level === 3 ? 'pl-6' : ''
                       }`}
                     >
@@ -741,76 +578,39 @@ export function DispatchDetailPage({
               </div>
             )}
 
-            <div className="space-y-3 pt-2">
-              <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setFontPair((f) => (f === 'editorial' ? 'sans' : 'editorial'))}
-                  className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#0A0C08] hover:text-[#FFFFFF] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
-                >
-                  Type: {fontPair === 'editorial' ? 'Serif' : 'Sans'}
-                </button>
+            <div className="flex flex-wrap items-center gap-2.5 font-mono-code text-xs font-bold pt-1">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 px-4 py-2 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Link Copied' : 'Copy Link'}</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] transition-colors cursor-pointer uppercase whitespace-nowrap shrink-0"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Short Link Copied' : 'Share Short Link'}</span>
-                </button>
-
-                <a
-                  href={xShareHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors uppercase whitespace-nowrap shrink-0"
-                >
-                  <span>Post on X</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              <p className="font-mono-code text-[11px] font-bold text-[#0A0C08]/65 select-all truncate">
-                {shortUrl}
-              </p>
+              <a
+                href={xShareHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 border-2 border-[#0A0C08] bg-[#FFFFFF] text-[#0A0C08] hover:bg-[#F21B0D] hover:text-[#FFFFFF] transition-colors uppercase whitespace-nowrap shrink-0"
+              >
+                <span>Share on X</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
             </div>
           </aside>
 
-          <article className="lg:col-span-8 space-y-12">
+          <article className="lg:col-span-8">
             <div className="max-w-[760px]">
-              <MarkdownProseBlock markdown={singleColumnContent} bodyFontClass={bodyFontClass} />
+              <MarkdownProseBlock markdown={singleColumnContent} />
             </div>
-
-            {post.flowPack && (
-              <div className="max-w-prose border-2 border-[#0A0C08] bg-[#F5F5F0] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="font-mono-code text-[11px] font-bold uppercase text-[#F21B0D]">
-                    Embedded Production Blueprint
-                  </p>
-                  <p className="font-sans-ui font-bold text-sm sm:text-base text-[#0A0C08]">
-                    9:16 Google Flow Art-Cinema Pack ({post.flowPack.shots.length} Shots + Voiceover)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBilingualView('flow');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-4 py-2.5 border-2 border-[#0A0C08] bg-[#0A0C08] text-[#FFFFFF] hover:bg-[#F21B0D] font-mono-code text-xs font-bold uppercase cursor-pointer transition-colors"
-                >
-                  Open Flow Pack →
-                </button>
-              </div>
-            )}
           </article>
         </div>
       )}
 
-      {/* PREV / NEXT MONUMENTAL CONTINUATION BAND */}
+      {/* PREV / NEXT CONTINUATION BAND */}
       <section className="w-full bg-[#0A0C08] text-[#FFFFFF] border-t-2 border-[#0A0C08]">
-        <div className="max-w-[1600px] mx-auto px-5 sm:px-10 py-14 space-y-10">
+        <div className="max-w-[1600px] mx-auto px-5 sm:px-10 py-12 space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {prevPost ? (
               <button
@@ -820,9 +620,9 @@ export function DispatchDetailPage({
               >
                 <span className="inline-flex items-center gap-2 font-mono-code text-xs font-bold uppercase text-[#F21B0D]">
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Previous Essay</span>
+                  <span>Previous</span>
                 </span>
-                <p className="font-sans-ui font-black uppercase tracking-[-0.04em] leading-[0.92] text-3xl sm:text-5xl text-[#FFFFFF] group-hover:text-[#F21B0D] transition-colors">
+                <p className="font-sans-ui font-black uppercase tracking-[-0.035em] leading-[0.95] text-2xl sm:text-4xl text-[#FFFFFF] group-hover:text-[#F21B0D] transition-colors">
                   {prevPost.title}
                 </p>
               </button>
@@ -837,10 +637,10 @@ export function DispatchDetailPage({
                 className="group text-left md:text-right space-y-2 cursor-pointer"
               >
                 <span className="inline-flex items-center md:justify-end gap-2 font-mono-code text-xs font-bold uppercase text-[#F21B0D] w-full">
-                  <span>Next Essay</span>
+                  <span>Next</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
-                <p className="font-sans-ui font-black uppercase tracking-[-0.04em] leading-[0.92] text-3xl sm:text-5xl text-[#FFFFFF] group-hover:text-[#F21B0D] transition-colors">
+                <p className="font-sans-ui font-black uppercase tracking-[-0.035em] leading-[0.95] text-2xl sm:text-4xl text-[#FFFFFF] group-hover:text-[#F21B0D] transition-colors">
                   {nextPost.title}
                 </p>
               </button>
@@ -849,7 +649,7 @@ export function DispatchDetailPage({
             )}
           </div>
 
-          <div className="pt-8 border-t border-[#FFFFFF]/20 flex flex-wrap items-center justify-between gap-4 font-mono-code text-xs font-bold uppercase">
+          <div className="pt-6 border-t border-[#FFFFFF]/20 flex flex-wrap items-center justify-between gap-4 font-mono-code text-xs font-bold uppercase">
             <button type="button" onClick={onBack} className="editorial-link cursor-pointer hover:text-[#F21B0D]">
               <span>{backLabel}</span>
             </button>
@@ -859,11 +659,9 @@ export function DispatchDetailPage({
               onClick={onOpenArchive}
               className="px-4 py-2 bg-[#F21B0D] text-[#0A0C08] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
             >
-              <span>Explore All {allPosts.length} Essays &rarr;</span>
+              <span>All {allPosts.length} Posts &rarr;</span>
             </button>
           </div>
-
-          <MockPoetExploreStrip compact />
         </div>
       </section>
     </motion.div>
