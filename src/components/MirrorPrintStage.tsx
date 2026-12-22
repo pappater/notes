@@ -402,7 +402,7 @@ export function MirrorPrintStage({
     let isVisible = true;
 
     const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
       lastTime = now;
 
       const activeMode = modeRef.current;
@@ -500,11 +500,13 @@ export function MirrorPrintStage({
         }
         tm.x += tm.vx * dt;
         tm.y += tm.vy * dt;
-        const t = tm.life / maxL;
+        const t = Math.max(0, Math.min(1, tm.life / maxL));
+        const moteRadius = Math.max(0, tm.r * (1 - t * 0.45));
+        if (moteRadius <= 0) continue;
         ctx.globalAlpha = (1 - t) * tm.alpha;
         ctx.fillStyle = tm.color;
         ctx.beginPath();
-        ctx.arc(tm.x, tm.y, tm.r * (1 - t * 0.45), 0, Math.PI * 2);
+        ctx.arc(tm.x, tm.y, moteRadius, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -585,14 +587,15 @@ export function MirrorPrintStage({
       const ripples = ripplesRef.current;
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i];
-        rp.age += dt;
+        rp.age = Math.max(0, rp.age + dt);
         if (rp.age >= rp.maxAge) {
           ripples.splice(i, 1);
           continue;
         }
-        const t = rp.age / rp.maxAge;
+        const t = Math.max(0, Math.min(1, rp.age / rp.maxAge));
         const ease = 1 - Math.pow(1 - t, 3);
-        const radius = 14 + ease * 165;
+        const radius = Math.max(0, 14 + ease * 165);
+        if (radius <= 0) continue;
         const alpha = (1 - t) * 0.52;
 
         ctx.globalAlpha = alpha;

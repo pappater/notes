@@ -2,8 +2,8 @@
 layout: post
 title: "Samanar Matham (சமணர் மதம்): 2,200 Years of Jainism, Stone Beds, Epics & Living Heritage in Tamil Nadu"
 date: 2026-12-19 18:20:00 +0530
-categories: history travel heritage culture
-tags: [samanar, jainism, tamil-nadu, history, literature, epigraphy, tamil-brahmi, heritage, travel]
+categories: clueless-mans-curious history heritage culture
+tags: [clueless-mans-curious, samanar, jainism, tamil-nadu, history, literature, epigraphy, tamil-brahmi, heritage]
 ---
 
 Walk outside Madurai before sunrise, climb any smooth gneiss hillock rising above the palm groves, and ask a villager what the carved rectangular hollows beneath the overhang are called. Almost everywhere in Tamil Nadu, the answer carries the same ancient word: ***Samanar Malai***—the hill of the *Samanars*.
@@ -12,7 +12,7 @@ Walk outside Madurai before sunrise, climb any smooth gneiss hillock rising abov
 
 Its footprint in the Tamil country is neither a footnote nor a borrowed import. Across more than **2,200 unbroken years**, Tamil Jains helped adapt the earliest script of Old Tamil, carved enduring monasteries into granite cliffs, authored three of the Five Great Epics, standardized classical grammar, and still maintain an indigenous, living community rooted in the northern districts of the state.
 
-![Fig. 1 — Editorial illustration inspired by Samanar Malai near Madurai at dawn, showing natural overhanging gneiss boulders sheltering carved stone monk beds (Samanar Padukkai) above the palm plains.](/src/assets/images/samanar_hills_madurai_dawn_1797733299265.jpg)
+![Sketch 1 — Loose fountain-pen line sketch of Samanar Malai near Madurai on pale cream paper: granite hill overhang carved with stone monk beds (Samanar Padukkai), sketchy branches, and a solitary barefoot Jain ascetic inscribing palm leaves.](/src/assets/images/samanar_hills_linesketch_1797926101742.jpg)
 
 ---
 
@@ -28,7 +28,7 @@ These inscriptions are written in **Tamil-Brahmi** (also known as *Tamili*)—an
 - **Schools and *Palli*:** In Tamil, the everyday word for a school is ***pallikkoodam*** (*பள்ளிக்கூடம்*)—descending from *palli* (*பள்ளி*), the Jain monastic shelter where wandering ascetics taught literacy, medicine, astronomy, and ethics to lay communities alongside their meditation.
 - **Ascetic Renunciation:** Several early epigraphs—such as those at **Thirunathar Kundru** near Gingee—commemorate ***sallekhana*** (fasting unto death, echoed conceptually in the classical Tamil warrior/ascetic vow of *vadakkiruthal*).
 
-![Fig. 2 — Editorial macro illustration inspired by ancient Tamil-Brahmi inscriptions chiselled beneath rain-weathered granite cave drip-ledges in southern Tamil Nadu.](/src/assets/images/tamil_brahmi_inscription_1797733301689.jpg)
+*Two thousand years before modern paper, those sheltered ledges beneath granite hills held Tamil Nadu’s earliest Tamil-Brahmi inscriptions and quiet monastic classrooms (`palli`).*
 
 ---
 
@@ -57,7 +57,7 @@ Yet history in Tamil Nadu was far less abrupt than a single turning point. Even 
 - Around the **10th–11th centuries CE**, **Kundavai Pirattiyar**—the influential elder sister of the great Chola emperor **Rajaraja Chola I**—endowed and rebuilt multiple Jain shrines, most notably the renowned hill complex at **Tirumalai** (*Arhasugiri*) in present-day Tiruvannamalai district, where a 16-foot rock-cut image of Tirthankara Neminatha still overlooks the valley.
 - In **Kanchipuram**, the historic neighborhood of **Tiruparuthikundram**—known as *Jina Kanchi*—preserved structural Chola and Pallava temples later enriched with sweeping narrative paintings under Vijayanagara patronage.
 
-![Fig. 3 — Editorial illustration inspired by the 7th–8th century fresco-secco ceiling murals of Sittanavasal (Arivar Koil), depicting a sacred lotus pond painted in natural mineral pigments on aged lime plaster.](/src/assets/images/sittanavasal_lotus_fresco_1797733300834.jpg)
+![Sketch 2 — Loose fountain-pen line sketch of Tamil Jain heritage on pale cream paper: Mel Sithamur’s slender granite manastambha pillar, Kazhugumalai’s seated bas-relief niches, delicate lotus stems echoing Sittanavasal, and a resting palm-leaf bundle, earthen lamp, and chisel.](/src/assets/images/samanar_heritage_linesketch_1797926103042.jpg)
 
 ---
 
@@ -93,7 +93,7 @@ Across nearly every geographical zone of Tamil Nadu—from the far southern cape
 
 Sahapedia and heritage historians often group Tamil Nadu’s Jain monuments into four distinct architectural forms: **natural caverns with stone beds**, **excavated rock-cut cave temples**, **open-air hillock bas-relief galleries**, and **structural masonry temples**.
 
-![Fig. 4 — Editorial illustration inspired by the 8th–9th century Pandyan rock-cut bas-reliefs of Kazhugumalai, showing rows of meditative Tirthankaras carved into recessed cliff niches.](/src/assets/images/kazhugumalai_bas_reliefs_1797733300304.jpg)
+*(From Kazhugumalai’s cliffside galleries to Sittanavasal’s lotus ceilings, these four architectural traditions form a single unbroken lineage captured in the ink sketch above.)*
 
 | Site | District | Primary Era | What Makes It Extraordinary |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Today, indigenous **Tamil Jains** (*Tamizh Samanargal* / *தமிழ்ச் 
 - **Spiritual Headquarters:** The **Mel Sithamur Jain Math** (known as the **Jina Kanchi Jain Math**), situated near Gingee in Villupuram district. Headed by the **Bhattaraka Swami Laxmisena**, the complex encompasses historic temples dedicated to **Parshvanatha** and **Malinatha**, soaring carved granite ***manastambha*** pillars, and 9th-century rock-cut reliefs.
 - **Living Heritage:** Services, daily temple rites, festivals, and domestic observances integrate ancient Digambara philosophy seamlessly with classical Tamil culture—preserving a living thread stretching unbroken back to the stone beds of Madurai.
 
-![Fig. 5 — Editorial architectural illustration inspired by a historic Digambara Jain temple courtyard in northern Tamil Nadu, centered on a tall carved granite manastambha pillar under morning sky.](/src/assets/images/mel_sithamur_manastambha_1797733300409.jpg)
+*(Centered at Mel Sithamur near Gingee, this unbroken living tradition continues today beneath carved granite manastambha pillars.)*
 
 ---
 
@@ -171,4 +171,4 @@ Every claim and historical milestone in this post can be explored further throug
 
 Next time you pass a low granite ridge outside Madurai, Gingee, or Pudukkottai, look past the modern skyline to the smooth rectangular shadows cut beneath the overhanging stone. Two thousand years ago, monks slept on those ledges with nothing more than wind and rock for shelter—and left behind the very alphabet, proverbs, epics, and grammar rules that still shape how Tamil remembers itself.
 
-*Note on imagery: The five plates embedded in this article are editorial visual illustrations inspired by Samanar Malai, Tamil-Brahmi cave epigraphy, Sittanavasal frescoes, Kazhugumalai reliefs, and northern Tamil Nadu Digambara architecture.*
+*Note on artwork: Both illustrations in this essay are original monochrome fountain-pen travel-journal sketches drawn on pale cream paper with loose airy linework—depicting Samanar Malai stone beds, Tamil-Brahmi scholarship, Kazhugumalai niches, Sittanavasal lotuses, and Mel Sithamur’s manastambha pillar.*

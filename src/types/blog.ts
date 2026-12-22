@@ -2,7 +2,8 @@ export type EssayShelf =
   | 'Life & Reflections'
   | 'Travel & Places'
   | 'Code & Craft'
-  | 'Tamil';
+  | 'Tamil'
+  | "Clueless Man's Curious";
 
 export type ArchiveFilter =
   | EssayShelf

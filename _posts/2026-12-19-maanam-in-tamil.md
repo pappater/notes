@@ -2,13 +2,15 @@
 layout: post
 title: "மானம் (Māṉam): Honor, Dignity & Self-Respect in Tamil History and Literature"
 date: 2026-12-19 18:38:00 +0530
+categories: clueless-mans-curious history literature culture
+tags: [clueless-mans-curious, tamil, history, literature, ethics, tirukkural, purananuru]
 ---
 
 In Tamil culture, ***மானம்*** (*māṉam*) is far more than pride or ego. It names an unbending standard of **personal honor, dignity, moral boundary, and self-respect**—the invisible line past which a human being refuses to shrink, flatter, or beg merely to stay comfortable.
 
 From ancient Sangam battlefields and *nadukal* (hero stones) to **Thiruvalluvar’s** dedicated chapter in the *Tirukkural* and **Periyar E. V. Ramasamy’s** twentieth-century **Self-Respect Movement**, the idea of ***மானம்*** has remained one of the sharpest moral spines of Tamil society.
 
-![Fig. 1 — Editorial illustration inspired by Tirukkural 969 (கவரிமா): a lone mountain yak standing serene on a granite ridge at dawn, the classic Tamil image of choosing dignity over survival.](/src/assets/images/maanam_yak_mountain_ridge_1797734327635.jpg)
+![Sketch 1 — Loose fountain-pen line sketch inspired by Tirukkural 969 (கவரிமா) on pale cream paper: a lone mountain yak standing calm along a sparsely hatched granite ridge above an antique brass balance scale and rolled palm-leaf scroll.](/src/assets/images/maanam_kavarima_linesketch_1797926102798.jpg)
 
 ---
 
@@ -24,7 +26,7 @@ The word ***மானம்*** (*māṉam*) carries two distinct historical root
 
 At its heart—in poetry, ethics, and daily speech—***மானம்*** describes **holding oneself to an upright measure**: refusing to trade integrity for favor, wealth, or survival.
 
-![Fig. 2 — Editorial still-life of an antique South Indian brass balance scale resting level beside a palm-leaf scroll, evoking மானம் as both inner measure and unbent dignity.](/src/assets/images/maanam_bronze_scales_desk_1797734327203.jpg)
+*(In both Tirukkural and everyday speech, the brass balance beside the mountain ridge embodies the dual root of மானம்—inner measure and unbent worth.)*
 
 ---
 
@@ -51,7 +53,7 @@ Rather than praising loud arrogance, Valluvar defines true *மானம்* thr
 
 In classical **Sangam heroic poetry** (*புறம்*), ***மானம்*** sits directly beside *வீரம்* (valor). Warriors memorialized on upright ***நடுகல்*** (*nadukal* — hero stones) were honored not merely for victory, but for standing upright and refusing to beg or flee.
 
-![Fig. 3 — Editorial illustration inspired by a weathered Sangam-era Nadukal (hero stone) standing on dry plains in Tamil Nadu, erected to remember those who chose honor over retreat.](/src/assets/images/maanam_nadukal_hero_stone_1797734328476.jpg)
+![Sketch 2 — Loose fountain-pen line sketch of Purananuru 74 on pale cream paper: the imprisoned Chera king Kanaikkal Irumporai standing shackled yet unbowed beside a kneeling guard offering water, framed by a weathered Sangam nadukal (hero stone) and open temple pillars.](/src/assets/images/maanam_nadukal_linesketch_1797926105694.jpg)
 
 The fiercest literary portrait of ***மானம்*** in the entire ***Purananuru*** is **Poem 74**, sung by the imprisoned Chera king **Kanaikkal Irumporai** (*சேரமான் கணைக்கால் இரும்பொறை*).
 
@@ -69,7 +71,7 @@ Captured after battle by the Chola king **Senganan**, Irumporai was chained in p
 
 In *Purananuru 74*, *மானம்* is completely stark: **a life purchased through begging or humiliation stops being a life worth keeping.**
 
-![Fig. 4 — Editorial landscape illustration of ancient South Indian granite rampart walls at sunrise, symbolizing unbowed royal dignity and standing firm across open ground.](/src/assets/images/maanam_open_horizon_fort_1797734325966.jpg)
+*(Stone ramparts outlast kings, just as an unbowed posture outlasts chains—the moral spine linking ancient Sangam verse to modern self-respect.)*
 
 ---
 
@@ -123,4 +125,4 @@ You can hear how sharp and practical *மானம்* remains in daily speech:
 
 ---
 
-*Note on imagery: The four plates in this article are editorial illustrations inspired by Tirukkural 969 (`கவரிமா`), Sangam-era `நடுகல்` hero stones, balance/standard symbolism, and ancient South Indian stone ramparts.*
+*Note on artwork: Both illustrations in this essay are original monochrome fountain-pen travel-journal sketches drawn on pale cream paper with loose airy linework—depicting Tirukkural 969 (`கவரிமா`) with inner measure scales and Purananuru 74 beside a Sangam `நடுகல்` hero stone.*

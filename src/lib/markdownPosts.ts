@@ -239,16 +239,20 @@ function classifyShelf(
   const lowerCats = rawCategories.map((c) => c.toLowerCase());
   const hay = `${title} ${lowerCats.join(' ')} ${body.slice(0, 1200)}`.toLowerCase();
 
+  if (
+    lowerCats.includes('clueless-mans-curious') ||
+    lowerCats.includes("clueless man's curious")
+  ) {
+    return "Clueless Man's Curious";
+  }
+
   if (language === 'ta' || lowerCats.includes('tamil')) {
     return 'Tamil';
   }
 
-  const techKeywords = [
-    'git', 'github', 'markdown', 'html', 'homebrew', 'sorting', 'multifactor',
-    'auth', 'webscrap', 'scrape', 'genai', 'alexa', 'audit', 'deps', 'chunk',
-    'code', 'mardown', 'random location app', 'pappater.github.io', 'round off',
-  ];
-  if (techKeywords.some((kw) => hay.includes(kw))) {
+  const techPattern =
+    /\b(git|github|markdown|html|homebrew|sorting|multifactor|auth|webscrap\w*|scrape\w*|genai|alexa|audit|deps|chunk|code|mardown|random location app|pappater\.github\.io|round off|webrtc|wss|terminal)\b/i;
+  if (techPattern.test(`${title} ${lowerCats.join(' ')}`)) {
     return 'Code & Craft';
   }
 
@@ -455,6 +459,12 @@ export function matchesArchiveFilter(post: BlogPost, filter: ArchiveFilter): boo
       post.series?.toLowerCase() === 'clueless man - 2' ||
       post.rawCategories.some((c) => c.toLowerCase() === 'clueless-man-2')
     );
+  }
+  if (filter === "Clueless Man's Curious") {
+    return post.rawCategories.some((c) => {
+      const lower = c.toLowerCase();
+      return lower === 'clueless-mans-curious' || lower === "clueless man's curious";
+    });
   }
   if (filter === 'Summaries') {
     return post.rawCategories.some((c) => {

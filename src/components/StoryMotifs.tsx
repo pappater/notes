@@ -144,7 +144,7 @@ export function TransitSpectrumCanvas({
     ro.observe(canvas.parentElement ?? canvas);
 
     const draw = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
+      const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
       last = now;
 
       const mode = modeRef.current;
