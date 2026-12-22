@@ -811,7 +811,7 @@ export function UrlShortenerPage({
         <footer className="px-5 sm:px-10 py-5 bg-[#0A0C08] text-[#FFFFFF] font-mono-code text-xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <span className="uppercase font-bold">
-              IN TRANSIT · SHORT LINK STUDIO
+              CLUELESS MAN · SHORT LINK STUDIO
             </span>
             <button
               type="button"

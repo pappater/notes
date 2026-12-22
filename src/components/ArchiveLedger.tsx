@@ -137,7 +137,7 @@ export function ArchiveLedger({
           <div className="lg:col-span-7">
             <h1 className="leading-[0.84] select-none">
               <span className="block font-sans-ui font-black uppercase text-[clamp(3.2rem,8.5vw,7.6rem)] tracking-[-0.055em] text-[#0A0C08]">
-                IN TRANSIT
+                CLUELESS MAN
               </span>
               <span className="flex flex-wrap items-baseline gap-x-5 mt-1">
                 <span className="font-display italic font-black text-[clamp(2.4rem,5.5vw,4.8rem)] tracking-tight text-[#0A0C08]">
@@ -284,7 +284,7 @@ export function ArchiveLedger({
                   className="font-sans-ui font-black text-xs uppercase leading-[1.15] tracking-tight text-[#0A0C08] select-none"
                   style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                 >
-                  <span className="block">IN TRANSIT LEDGER</span>
+                  <span className="block">CLUELESS MAN LEDGER</span>
                   <span className="block">ENGLISH &amp; தமிழ்</span>
                   <span className="block">{filteredPosts.length} INDEXED WORKS</span>
                 </div>

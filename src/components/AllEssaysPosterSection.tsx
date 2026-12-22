@@ -196,7 +196,7 @@ export function AllEssaysPosterSection({
                 className="font-sans-ui font-black text-xs sm:text-sm uppercase leading-[1.15] tracking-tight text-[#0A0C08] select-none"
                 style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
               >
-                <span className="block">IN TRANSIT ARCHIVE</span>
+                <span className="block">CLUELESS MAN ARCHIVE</span>
                 <span className="block">2022 — 2026</span>
                 <span className="block">ENGLISH &amp; தமிழ்</span>
                 <span className="block">{filteredPosts.length} DISPATCHES</span>
@@ -309,7 +309,7 @@ export function AllEssaysPosterSection({
           <span
             className="font-sans-ui font-black uppercase text-[clamp(2.4rem,6vw,5.4rem)] leading-[0.84] tracking-[-0.045em] text-[#0A0C08] inline-block rotate-180"
           >
-            IN TRANSIT ARCHIVE {posts.length}
+            CLUELESS MAN ARCHIVE {posts.length}
           </span>
           <span className="hidden md:inline font-mono-code text-xs font-bold uppercase text-[#0A0C08]">
             {filteredPosts.length} / {posts.length} TITLES IN VIEW

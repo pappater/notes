@@ -292,8 +292,8 @@ export function LandingPage({
           {/* Corner Micro-Annotations Directly on the Poster Grid (No Header Bar) */}
           <div className="hero-rise flex items-start justify-between gap-4 font-sans-ui text-xs text-[#111316]/85 leading-tight mb-4 sm:mb-6">
             <div className="space-y-1">
-              <p className="max-w-[165px] font-bold">
-                put your thoughts before the ink
+              <p className="max-w-[175px] font-bold">
+                just keeping the raw notes
               </p>
               <span className="inline-block font-mono-code font-bold text-sm">(&larr;)</span>
             </div>
@@ -336,41 +336,41 @@ export function LandingPage({
           {/* Giant Lowercase Tight-Tracked Poster Rows + Transparent Living Mirror Stage */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7 flex flex-col justify-between gap-8">
-              <h1 aria-label="IN TRANSIT — Essays on Cinema, Monsoon & Memory" className="select-none space-y-0.5 sm:space-y-1">
-                <span className="hero-rise flex items-baseline justify-between gap-4">
-                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
-                    in
+              <h1 aria-label="Archive of a Clueless Man — Raw Notes, Tamil History & Fiction" className="select-none space-y-0.5 sm:space-y-1">
+                <span className="hero-rise flex items-baseline justify-between gap-2 sm:gap-4">
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(2.8rem,7.2vw,6.8rem)] text-[#111316]">
+                    clueless
                   </span>
-                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#C93322]">(01)</span>
-                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
-                    transit
-                  </span>
-                </span>
-
-                <span className="hero-rise flex items-baseline justify-between gap-4">
-                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
-                    watch
-                  </span>
-                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60">(02)</span>
-                  <span className="font-display italic font-black tracking-[-0.04em] leading-[0.86] text-[clamp(3.4rem,8.4vw,7.8rem)] text-[#C93322]">
-                    closer
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#C93322] shrink-0">(01)</span>
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(2.8rem,7.2vw,6.8rem)] text-[#111316]">
+                    man
                   </span>
                 </span>
 
-                <span className="hero-rise flex items-baseline justify-between gap-4">
-                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
-                    rain
+                <span className="hero-rise flex items-baseline justify-between gap-2 sm:gap-4">
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.3rem,8.4vw,7.8rem)] text-[#111316]">
+                    ask
                   </span>
-                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60">(03)</span>
-                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60 shrink-0">(02)</span>
+                  <span className="font-display italic font-black tracking-[-0.04em] leading-[0.86] text-[clamp(3.2rem,8.1vw,7.5rem)] text-[#C93322]">
+                    deeper
+                  </span>
+                </span>
+
+                <span className="hero-rise flex items-baseline justify-between gap-2 sm:gap-4">
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.3rem,8.4vw,7.8rem)] text-[#111316]">
+                    raw
+                  </span>
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60 shrink-0">(03)</span>
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.3rem,8.4vw,7.8rem)] text-[#111316]">
                     notes
                   </span>
                 </span>
 
                 <span className="hero-rise flex items-baseline justify-end gap-4 sm:gap-8">
-                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60">(04)</span>
-                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.82] text-[clamp(3.6rem,9.2vw,8.4rem)] text-[#111316]">
-                    memory
+                  <span className="font-mono-code text-xs sm:text-sm font-bold text-[#111316]/60 shrink-0">(04)</span>
+                  <span className="font-sans-ui font-black tracking-[-0.06em] leading-[0.84] text-[clamp(3.3rem,8.4vw,7.8rem)] text-[#111316]">
+                    archive
                   </span>
                 </span>
               </h1>
@@ -378,7 +378,7 @@ export function LandingPage({
               {/* Lower-Left Condensed Editorial Lead + Direct Scroll Links */}
               <div className="hero-rise max-w-lg space-y-5 pt-2">
                 <p className="font-sans-ui text-base sm:text-lg text-[#111316]/72 leading-[1.45] tracking-tight">
-                  Midnight film reviews, rain-soaked street journals, Tamil reflections, and quiet code notebooks. Every essay lives in transit between memory, print ink, and the next rainy corner.
+                  An expanding notebook of raw thoughts, deep Tamil history, hand-drawn line sketches, bilingual fiction, books, cinema notes, and small offline tools—kept here since 2022 as one clueless man keeps asking questions.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-5">
@@ -483,10 +483,10 @@ export function LandingPage({
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="space-y-1">
               <p className="font-sans-ui font-black text-2xl sm:text-4xl tracking-[-0.04em] uppercase text-[#FFFFFF]">
-                IN TRANSIT · 2022–2026
+                ARCHIVE OF A CLUELESS MAN · 2022–2026
               </p>
               <p className="font-display italic text-lg text-[#FFFFFF]/80">
-                {posts.length} markdown essays on cinema, monsoon &amp; memory.
+                {posts.length} raw notes, Tamil history, sketches, fiction &amp; quiet tools.
               </p>
             </div>
 

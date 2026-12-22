@@ -760,7 +760,7 @@ export function SpotlightPosterSection({
               {current.footerScript}
             </div>
             <span className="font-mono-code text-xs font-bold uppercase text-[#FFFFFF]/65 tabular-nums">
-              IN TRANSIT · 0{activeNote + 1}/0{spotlights.length}
+              CLUELESS MAN · 0{activeNote + 1}/0{spotlights.length}
             </span>
           </div>
 
