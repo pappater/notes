@@ -7,6 +7,8 @@ import type { BlogPost } from '../types/blog.ts';
 import { buildShortPostUrl } from '../lib/shortCode.ts';
 import { PostInkSketchArtwork } from './PostInkSketchPopup.tsx';
 import { FlowProductionPackSection } from './FlowProductionPackSection.tsx';
+import { CoastalRouteMap } from './CoastalRouteMap.tsx';
+import { CoastalPlaceNameGenerator } from './CoastalPlaceNameGenerator.tsx';
 
 interface DispatchDetailPageProps {
   post: BlogPost;
@@ -45,6 +47,37 @@ function resolveMediaUrl(url?: string): string {
 }
 
 const REMARK_PLUGINS = [remarkGfm];
+
+function InsightTerm({ label, note }: { label: ReactNode; note: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <span
+      className="relative inline-block"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        aria-expanded={open}
+        className="inline font-semibold text-[#0A0C08] underline decoration-dotted decoration-[#C93322] decoration-2 underline-offset-4 hover:text-[#C93322] cursor-help transition-colors"
+      >
+        {label}
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 max-w-[82vw] z-40 border-2 border-[#0A0C08] bg-[#F8F6F0] px-3 py-2 text-left font-mono-code text-[11px] leading-snug font-normal text-[#0A0C08] shadow-[3px_3px_0_#0A0C08]"
+        >
+          {note}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const TITLE_FONT_CLASS = 'font-sans-ui font-black uppercase tracking-[-0.045em]';
 const BODY_FONT_CLASS = 'font-sans-ui text-[17px] sm:text-[18px] leading-[1.72]';
@@ -112,7 +145,10 @@ const MARKDOWN_COMPONENTS: Components = {
       </span>
     );
   },
-  a: ({ href, children }) => {
+  a: ({ href, title, children }) => {
+    if (href === '#insight' && title) {
+      return <InsightTerm label={children} note={title} />;
+    }
     if (href && /\.(mp3|m4a|wav|ogg)(\?.*)?$/i.test(href)) {
       const resolved = resolveMediaUrl(href);
       return (
@@ -228,11 +264,32 @@ const MARKDOWN_COMPONENTS: Components = {
 };
 
 const MarkdownProseBlock = memo(function MarkdownProseBlock({ markdown }: { markdown: string }) {
+  const segments = useMemo(() => {
+    const raw = markdown || '*This post has no body text yet.*';
+    return raw.split(/(<!--\s*(?:TRIP_ROUTE_MAP|PLACE_NAME_GENERATOR)\s*-->)/g);
+  }, [markdown]);
+
   return (
     <div className={`editorial-prose space-y-6 text-[#0A0C08]/92 ${BODY_FONT_CLASS}`}>
-      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
-        {markdown || '*This post has no body text yet.*'}
-      </ReactMarkdown>
+      {segments.map((segment, idx) => {
+        const trimmed = segment.trim();
+        if (!trimmed) return null;
+        if (/^<!--\s*TRIP_ROUTE_MAP\s*-->$/.test(trimmed)) {
+          return <CoastalRouteMap key={`map-${idx}`} />;
+        }
+        if (/^<!--\s*PLACE_NAME_GENERATOR\s*-->$/.test(trimmed)) {
+          return <CoastalPlaceNameGenerator key={`gen-${idx}`} />;
+        }
+        return (
+          <ReactMarkdown
+            key={`md-${idx}`}
+            remarkPlugins={REMARK_PLUGINS}
+            components={MARKDOWN_COMPONENTS}
+          >
+            {segment}
+          </ReactMarkdown>
+        );
+      })}
     </div>
   );
 });
